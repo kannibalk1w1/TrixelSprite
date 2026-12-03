@@ -50,6 +50,7 @@
 #include "doc/doc.h"
 #include "doc/document_event.h"
 #include "doc/mask_boundaries.h"
+#include "base/profiler.h"
 #include "doc/hex_geometry.h"
 #include "render/trixel_raster.h"
 #include "app/tools/symmetry.h"
@@ -528,6 +529,8 @@ void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& sprite
     }
 
     // Create a temporary RGB bitmap to draw all to it
+    TS_PROFILE_SCOPE("square-render");
+    base::profiler::value("square-render-px", double(rc.w) * rc.h);
     rendered.reset(Image::create(IMAGE_RGB, rc.w, rc.h, m_renderBuffer));
     renderSpriteArea(rendered.get(), gfx::Clip(0, 0, rc), m_zoom);
   }
@@ -553,6 +556,7 @@ void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& sprite
     }
 
     if (tmp->nativeHandle()) {
+      TS_PROFILE_SCOPE("square-convert-blit");
       convert_image_to_surface(rendered.get(), m_sprite->palette(m_frame),
         tmp, 0, 0, 0, 0, rc.w, rc.h);
 
@@ -623,11 +627,17 @@ void Editor::drawOneTrixelSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& 
       // Compose layers in cell space (one color per cell), then draw
       // the triangles of those cells.
       std::unique_ptr<Image> cellImage(Image::create(IMAGE_RGB, cells.w, cells.h));
-      renderSpriteArea(cellImage.get(), gfx::Clip(0, 0, cells), render::Zoom(1, 1));
-
-      render::rasterize_trixels(rendered.get(), rc.origin(),
-                                cellImage.get(), cells.origin(),
-                                spriteBounds, proj, outside);
+      {
+        TS_PROFILE_SCOPE("trixel-compose-cells");
+        renderSpriteArea(cellImage.get(), gfx::Clip(0, 0, cells), render::Zoom(1, 1));
+      }
+      {
+        TS_PROFILE_SCOPE("trixel-rasterize");
+        base::profiler::value("trixel-rasterize-px", double(rc.w) * rc.h);
+        render::rasterize_trixels(rendered.get(), rc.origin(),
+                                  cellImage.get(), cells.origin(),
+                                  spriteBounds, proj, outside);
+      }
     }
   }
   catch (const std::exception& e) {
@@ -643,6 +653,7 @@ void Editor::drawOneTrixelSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& 
   }
 
   if (tmp->nativeHandle()) {
+    TS_PROFILE_SCOPE("trixel-convert-blit");
     convert_image_to_surface(rendered.get(), m_sprite->palette(m_frame),
       tmp, 0, 0, 0, 0, rc.w, rc.h);
     g->blit(tmp, 0, 0, dest_x, dest_y, rc.w, rc.h);
@@ -658,6 +669,7 @@ void Editor::drawTrixelGrid(Graphics* g, const gfx::Rect& spriteBounds, const ap
 {
   if ((m_flags & kShowGrid) == 0)
     return;
+  TS_PROFILE_SCOPE("lattice-grid");
 
   gfx::Color c = color_utils::color_for_ui(color);
   c = gfx::rgba(gfx::getr(c), gfx::getg(c), gfx::getb(c), alpha);
@@ -990,6 +1002,14 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
 
 void Editor::drawSpriteClipped(const gfx::Region& updateRegion)
 {
+  TS_PROFILE_SCOPE("editor-incremental-paint");
+  if (base::profiler::enabled()) {
+    double area = 0;
+    for (const auto& rc : updateRegion)
+      area += double(editorToScreen(rc).w) * editorToScreen(rc).h;
+    base::profiler::value("incremental-rects", double(updateRegion.size()));
+    base::profiler::value("incremental-area-px", area);
+  }
   Region screenRegion;
   getDrawableRegion(screenRegion, kCutTopWindows);
 
@@ -1490,6 +1510,8 @@ app::Color Editor::getColorByPosition(const gfx::Point& mousePos)
 
 bool Editor::onProcessMessage(Message* msg)
 {
+  base::profiler::Scope mouseMoveScope(
+    msg->type() == kMouseMoveMessage ? "editor-mouse-move": nullptr);
   switch (msg->type()) {
 
     case kTimerMessage:
@@ -1674,6 +1696,22 @@ void Editor::onResize(ui::ResizeEvent& ev)
 
 void Editor::onPaint(ui::PaintEvent& ev)
 {
+  TS_PROFILE_SCOPE("editor-paint");
+  if (base::profiler::enabled() && m_sprite) {
+    // Context line whenever the sprite, size or zoom changes.
+    static std::string last;
+    const char* shape = (m_sprite->isTrixel() ? "trixel": m_sprite->isHexel() ? "hexel": "pixel");
+    std::string line = std::string("editor: ") + shape + " sprite " +
+      std::to_string(m_sprite->width()) + "x" + std::to_string(m_sprite->height()) +
+      ", zoom " + std::to_string(int(m_zoom.scale() * 100 + 0.5)) + "%" +
+      ", view " + std::to_string(View::getView(this) ? View::getView(this)->viewportBounds().w: 0) + "x" +
+                  std::to_string(View::getView(this) ? View::getView(this)->viewportBounds().h: 0) +
+      ", grid " + ((m_docPref.show.grid() || m_docPref.show.pixelGrid()) ? "on": "off");
+    if (line != last) {
+      base::profiler::info(line);
+      last = line;
+    }
+  }
   HideBrushPreview hide(m_brushPreview);
   Graphics* g = ev.graphics();
   gfx::Rect rc = clientBounds();

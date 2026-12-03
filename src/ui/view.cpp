@@ -22,6 +22,8 @@
 #include "ui/system.h"
 #include "ui/theme.h"
 #include "ui/view.h"
+
+#include "base/profiler.h"
 #include "ui/widget.h"
 
 #ifdef DEBUG_SCROLL_EVENTS
@@ -141,6 +143,7 @@ Point View::viewScroll() const
 
 void View::setViewScroll(const Point& pt)
 {
+  TS_PROFILE_SCOPE("view-scroll");
   onSetViewScroll(pt);
 }
 

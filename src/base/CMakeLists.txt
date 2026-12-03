@@ -29,6 +29,7 @@ include_directories(${MODP_B64_DIR})
 
 set(BASE_SOURCES
   base64.cpp
+  profiler.cpp
   cfile.cpp
   chrono.cpp
   convert_to.cpp

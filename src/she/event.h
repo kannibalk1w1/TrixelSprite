@@ -59,7 +59,8 @@ namespace she {
               m_pointerType(PointerType::Unknown),
               m_button(NoneButton),
               m_magnification(0.0),
-              m_pressure(0.0) {
+              m_pressure(0.0),
+              m_timestamp(0.0) {
     }
 
     Type type() const { return m_type; }
@@ -99,6 +100,11 @@ namespace she {
     void setMagnification(double magnification) { m_magnification = magnification; }
     void setPressure(double pressure) { m_pressure = pressure; }
 
+    // When the input happened, in base::profiler::now_ms() time (0 if
+    // unknown). Used by the optional timing log.
+    double timestamp() const { return m_timestamp; }
+    void setTimestamp(double ms) { m_timestamp = ms; }
+
   private:
     Type m_type;
     Display* m_display;
@@ -118,6 +124,7 @@ namespace she {
 
     // Pressure of stylus used in mouse-like events
     double m_pressure;
+    double m_timestamp;
   };
 
 } // namespace she

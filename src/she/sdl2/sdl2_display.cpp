@@ -21,6 +21,7 @@
 #include "she/logger.h"
 #include "she/native_cursor.h"
 #include "she/sdl2/sdl2_display.h"
+#include "base/profiler.h"
 #include "she/sdl2/sdl2_surface.h"
 
 #if __has_include(<SDL2/SDL.h>)
@@ -83,6 +84,16 @@ namespace she {
 	m_renderer = SDL_CreateRenderer(m_window, -1, SDL_RENDERER_ACCELERATED);
 
       sdl::windowIdToDisplay[SDL_GetWindowID(m_window)] = this;
+
+      if (base::profiler::enabled()) {
+        SDL_RendererInfo info;
+        std::string renderer = "none (window surface)";
+        if (m_renderer && SDL_GetRendererInfo(m_renderer, &info) == 0)
+          renderer = std::string(info.name) +
+            ((info.flags & SDL_RENDERER_ACCELERATED) ? " (accelerated)": " (software)");
+        base::profiler::info(std::string("SDL video driver: ") + SDL_GetCurrentVideoDriver() +
+                             ", renderer: " + renderer);
+      }
       SDL_GetWindowSize(m_window, &width, &height);
       m_width = width;
       m_height = height;
@@ -218,6 +229,9 @@ namespace she {
   {
     if (!m_scale)
       return;
+    if (base::profiler::enabled())
+      base::profiler::info("window " + std::to_string(width()) + "x" + std::to_string(height()) +
+                           ", UI scale " + std::to_string(m_scale));
     auto  newSurface = new SDL2Surface(width() / m_scale, height() / m_scale, SDL2Surface::DeleteAndDestroy);
     if (m_surface) {
       m_surface->blitTo(newSurface, 0, 0, 0, 0, width(), height());
@@ -247,6 +261,7 @@ namespace she {
     if (!m_dirty || !she::instance()->isGfxThread() || !m_surface)
       return;
     m_dirty = false;
+    TS_PROFILE_SCOPE("screen-present");
 
     if (m_renderer) {
       #ifdef EMSCRIPTEN
@@ -263,6 +278,8 @@ namespace she {
 
   void SDL2Display::flip(const gfx::Rect& bounds)
   {
+    TS_PROFILE_SCOPE("screen-flip-rect");
+    base::profiler::value("screen-flip-px", double(bounds.w) * bounds.h);
     m_dirty = true;
     if (!she::instance()->isGfxThread()) {
       SDL_Rect rect {bounds.x, bounds.y, bounds.w, bounds.h};

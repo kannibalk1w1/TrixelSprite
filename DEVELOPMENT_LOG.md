@@ -3,6 +3,25 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — Optional timing log (`TRISPRITE_PROFILE`)
+
+- Requested by the project owner, to measure lag on their own machine.
+- `base/profiler.*` with once-per-second summaries (count, avg, max,
+  total), output to stderr or a file. Instrumented:
+  - SDL2 backend: poll age of mouse events, flip/present, driver and
+    renderer, window size and UI scale. `she::Event` gained a timestamp.
+  - UI manager: message pump, display flip, UI age of mouse events.
+  - View scroll.
+  - Editor: mouse-move handling, full and incremental paints (rectangle
+    count, area), the trixel and square render paths, lattice grid, brush
+    preview. A context line logs sprite shape/size, zoom, view size and
+    grid state when they change.
+- First observation on Xvfb: most UI frames copy the whole window to the
+  screen (`screen-flip-px` ≈ 2 million pixels per flip at 1910×1070), even
+  when only a small canvas area changed. This is cheap on Xvfb (about
+  2 ms) and may be the expensive part on a real high-resolution or scaled
+  display. It applies to pixel sprites too.
+
 ## 2026-12-03 — Performance round 3: periodic rasteriser
 
 - Report: still lagging while holding a line and moving back and forth, and

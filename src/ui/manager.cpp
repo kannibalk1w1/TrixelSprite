@@ -22,6 +22,8 @@
 #include "she/system.h"
 #include "ui/intern.h"
 #include "ui/manager.h"
+
+#include "base/profiler.h"
 #include "ui/ui.h"
 
 #ifdef DEBUG_PAINT_EVENTS
@@ -174,6 +176,7 @@ void Manager::run()
 
 void Manager::flipDisplay()
 {
+  TS_PROFILE_SCOPE("ui-flip-display");
   if (!m_display)
     return;
 
@@ -350,6 +353,8 @@ void Manager::generateMessagesFromSheEvents()
       }
 
       case she::Event::MouseMove: {
+        if (sheEvent.timestamp() > 0)
+          base::profiler::time("input-age-at-ui", base::profiler::now_ms() - sheEvent.timestamp());
         _internal_set_mouse_position(sheEvent.position());
         handleMouseMove(
           sheEvent.position(),
@@ -1254,6 +1259,7 @@ void Manager::onSizeHint(SizeHintEvent& ev)
 
 void Manager::pumpQueue()
 {
+  TS_PROFILE_SCOPE("ui-pump-messages");
 #ifdef LIMIT_DISPATCH_TIME
   base::tick_t t = base::current_tick();
 #endif

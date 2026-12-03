@@ -11,6 +11,8 @@
 
 #include "app/ui/editor/brush_preview.h"
 
+#include "base/profiler.h"
+
 #include "app/app.h"
 #include "app/color.h"
 #include "app/color_utils.h"
@@ -85,6 +87,7 @@ color_t BrushPreview::getBrushColor(Sprite* sprite, Layer* layer)
 // to use this routine with other editor.
 void BrushPreview::show(const gfx::Point& screenPos)
 {
+  TS_PROFILE_SCOPE("brush-preview-show");
   if (m_onScreen)
     hide();
 

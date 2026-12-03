@@ -11,6 +11,7 @@
 #include "she/she.h"
 
 #include "base/concurrent_queue.h"
+#include "base/profiler.h"
 #include "base/exception.h"
 #include "base/string.h"
 #include "she/sdl2/sdl2_display.h"
@@ -802,9 +803,17 @@ namespace she {
 	getEventInternal(event, false);
     }
 
+    double lastInputTimestamp = 0.0;
+
     void getEventInternal(Event& event, bool) {
       SDL_Event sdlEvent;
       while (SDL_PollEvent(&sdlEvent)) {
+        // For the timing log: when this input happened, in profiler time.
+        if (base::profiler::enabled() && sdlEvent.type == SDL_MOUSEMOTION) {
+          const double age = double(SDL_GetTicks() - sdlEvent.common.timestamp);
+          base::profiler::time("input-age-at-poll", age);
+          lastInputTimestamp = base::profiler::now_ms() - age;
+        }
         switch (sdlEvent.type) {
         case SDL_APP_DIDENTERFOREGROUND:
           SDL2Surface::textureGen++;
@@ -921,6 +930,7 @@ namespace she {
 
 	  event.setPressure(penPressure);
 	  event.setPointerType(pointerType);
+	  event.setTimestamp(lastInputTimestamp);
           return;
 
         case SDL_FINGERMOTION:

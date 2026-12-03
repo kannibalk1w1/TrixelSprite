@@ -88,6 +88,35 @@ A separate `HOME` keeps your real LibreSprite preferences untouched. On
 first start, the bundled format scripts (`c_array.js`, `ppm.js`, …) ask for
 file permissions; cancelling them is fine for testing.
 
+## Timing log (performance reports)
+
+Set `TRISPRITE_PROFILE` to measure where time goes while you work:
+
+```sh
+TRISPRITE_PROFILE=1 ./build/bin/libresprite 2> profile.log      # Linux/macOS (stderr)
+TRISPRITE_PROFILE=/path/to/profile.log ./build/bin/libresprite  # any OS (appends to a file)
+```
+
+At startup it logs the SDL video driver and renderer, and the window size
+and UI scale. When the sprite, zoom, view size or grid changes, it logs a
+context line. Then, once per second of activity, it prints one line per
+step: sample count, average, maximum and total.
+
+| Entry | Meaning |
+|-------|---------|
+| `input-age-at-poll` / `input-age-at-ui` | Age of a mouse event when SDL hands it over / when the UI handles it. Values that keep growing mean input is piling up. |
+| `editor-mouse-move` | Handling one mouse move in the editor (tools, synchronous repaint, cursor). |
+| `editor-incremental-paint`, `incremental-rects`, `incremental-area-px` | Repaints of changed areas while drawing. |
+| `editor-paint` | Full widget repaints (scrolling, zooming, exposing). |
+| `trixel-compose-cells`, `trixel-rasterize(-px)`, `trixel-convert-blit` | Parts of a trixel/hexel repaint. |
+| `square-render(-px)`, `square-convert-blit` | The same for pixel sprites, for comparison. |
+| `lattice-grid` | Drawing the trixel/hexel grid. |
+| `view-scroll` | Scrolling/panning the view. |
+| `ui-pump-messages`, `ui-flip-display` | The UI loop: processing messages, and copying changed areas to the window. |
+| `screen-flip-rect`, `screen-flip-px`, `screen-present` | The SDL backend copying to the window, and presenting the frame. |
+
+Without the variable nothing is measured or printed.
+
 ## Windows
 
 Not yet verified for this fork. Upstream's MSYS2 UCRT64 instructions in
