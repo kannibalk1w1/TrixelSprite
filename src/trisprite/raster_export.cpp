@@ -23,6 +23,8 @@
 #include "render/projection.h"
 #include "render/render.h"
 #include "render/trixel_raster.h"
+#include "trisprite/common.h"
+#include "trisprite/json_writer.h"
 
 #include <png.h>
 
@@ -167,6 +169,74 @@ std::unique_ptr<Sprite> render_to_pixel_sprite(const Sprite* sprite, int scale)
   PixelSpriteBuilder builder{ sprite, dst.get(), proj, {} };
   builder.copyLayers(sprite->folder(), dst->folder());
   return dst;
+}
+
+SpriteSheet render_sheet(const Sprite* sprite, int scale, int columns,
+                         const std::string& imageName)
+{
+  const int n = sprite->totalFrames();
+  const gfx::Size fs = raster_size(sprite, scale);
+  if (columns <= 0 || columns > n)
+    columns = n;
+  const int rows = (n + columns - 1) / columns;
+
+  SpriteSheet sheet;
+  sheet.image.reset(Image::create(IMAGE_RGB, fs.w * columns, fs.h * rows));
+  clear_image(sheet.image.get(), 0);
+
+  JsonWriter w;
+  w.beginObject();
+  w.key("frames").beginArray();
+  for (frame_t f=0; f<n; ++f) {
+    const int x = (f % columns) * fs.w;
+    const int y = (f / columns) * fs.h;
+    ImageRef img = render_frame(sprite, f, scale);
+    copy_image(sheet.image.get(), img.get(), x, y);
+
+    w.beginObject();
+    w.field("filename", "frame " + std::to_string(f));
+    w.key("frame").beginObject(true);
+    w.field("x", x); w.field("y", y); w.field("w", fs.w); w.field("h", fs.h);
+    w.endObject();
+    w.field("rotated", false);
+    w.field("trimmed", false);
+    w.key("spriteSourceSize").beginObject(true);
+    w.field("x", 0); w.field("y", 0); w.field("w", fs.w); w.field("h", fs.h);
+    w.endObject();
+    w.key("sourceSize").beginObject(true);
+    w.field("w", fs.w); w.field("h", fs.h);
+    w.endObject();
+    w.field("duration", sprite->frameDuration(f));
+    w.endObject();
+  }
+  w.endArray();
+
+  w.key("meta").beginObject();
+  w.field("app", "TriSprite");
+  w.field("version", "1");
+  w.field("image", imageName);
+  w.field("format", "RGBA8888");
+  w.key("size").beginObject(true);
+  w.field("w", sheet.image->width()); w.field("h", sheet.image->height());
+  w.endObject();
+  w.field("scale", "1");
+  w.key("frameTags").beginArray();
+  for (const FrameTag* tag : sprite->frameTags()) {
+    w.beginObject(true);
+    w.field("name", tag->name());
+    w.field("from", int(tag->fromFrame()));
+    w.field("to", int(tag->toFrame()));
+    w.field("direction", tag->aniDir() == AniDir::REVERSE ? "reverse":
+                         tag->aniDir() == AniDir::PING_PONG ? "pingpong": "forward");
+    w.endObject();
+  }
+  w.endArray();
+  w.field("cellShape", cell_shape_name(sprite->cellShape()));
+  w.field("cellScale", scale);
+  w.endObject();
+  w.endObject();
+  sheet.json = w.str() + "\n";
+  return sheet;
 }
 
 void write_png(const Image* image, const std::string& filename)

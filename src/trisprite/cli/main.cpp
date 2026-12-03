@@ -37,6 +37,8 @@ int usage()
     "  trisprite-cli info FILE.trixel\n"
     "  trisprite-cli export-json FILE.trixel OUT.json\n"
     "  trisprite-cli export-png FILE.trixel OUT.png [--scale N] [--frame F]\n"
+    "  trisprite-cli export-sheet FILE.trixel OUT.png [--scale N] [--columns C]\n"
+    "      (also writes OUT.json: frames, durations, tags; Aseprite array layout)\n"
     "  trisprite-cli resave FILE.trixel OUT.trixel\n"
     "  trisprite-cli make-fixtures DIR [--scale N]\n"
     "\n"
@@ -101,6 +103,21 @@ int main(int argc, char** argv)
         throw std::runtime_error("Frame out of range");
       auto img = render_frame(spr.get(), frame, scale);
       write_png(img.get(), argv[3]);
+      return 0;
+    }
+
+    if (cmd == "export-sheet" && argc >= 4) {
+      auto spr = load_native_file(argv[2]);
+      const std::string png = argv[3];
+      std::string json = png;
+      size_t dot = json.find_last_of('.');
+      json = (dot == std::string::npos ? json: json.substr(0, dot)) + ".json";
+      size_t slash = png.find_last_of("/\\");
+      auto sheet = render_sheet(spr.get(), intOption(argc, argv, "--scale", 16),
+                                intOption(argc, argv, "--columns", 0),
+                                slash == std::string::npos ? png: png.substr(slash + 1));
+      write_png(sheet.image.get(), png);
+      writeText(json, sheet.json);
       return 0;
     }
 

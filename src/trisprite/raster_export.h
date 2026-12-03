@@ -38,6 +38,18 @@ namespace trisprite {
   // area outside the cells is transparent.
   std::unique_ptr<doc::Sprite> render_to_pixel_sprite(const doc::Sprite* sprite, int scale);
 
+  // Sprite sheet of all frames in a grid ("columns" frames per row, 0
+  // puts all frames in one row). The JSON uses the Aseprite "array"
+  // layout (frames with rectangles and durations, meta.frameTags), so
+  // existing engine importers can read it. meta.cellShape and
+  // meta.cellScale describe the source.
+  struct SpriteSheet {
+    doc::ImageRef image;
+    std::string json;
+  };
+  SpriteSheet render_sheet(const doc::Sprite* sprite, int scale, int columns,
+                           const std::string& imageName);
+
   // Writes an IMAGE_RGB image as an 8-bit RGBA PNG. Throws on error.
   void write_png(const doc::Image* image, const std::string& filename);
 

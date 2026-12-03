@@ -166,6 +166,29 @@ TEST(RasterExport, RenderToPixelSpriteKeepsLinkedCels)
   }
 }
 
+TEST(RasterExport, SpriteSheetHoldsEveryFrame)
+{
+  for (auto& fx : make_fixtures()) {
+    if (fx.name != "animation")
+      continue;
+    const Sprite* spr = fx.sprite.get();
+    auto sheet = render_sheet(spr, 4, 3, "anim.png");
+    gfx::Size fs = raster_size(spr, 4);
+    ASSERT_EQ(fs.w * 3, sheet.image->width());    // 4 frames, 3 per row
+    ASSERT_EQ(fs.h * 2, sheet.image->height());
+    for (frame_t f=0; f<spr->totalFrames(); ++f) {
+      ImageRef img = render_frame(spr, f, 4);
+      const int ox = (f % 3) * fs.w, oy = (f / 3) * fs.h;
+      for (int y=0; y<fs.h; ++y)
+        for (int x=0; x<fs.w; ++x)
+          ASSERT_EQ(get_pixel(img.get(), x, y), get_pixel(sheet.image.get(), ox+x, oy+y));
+    }
+    EXPECT_NE(std::string::npos, sheet.json.find("\"duration\": 140"));
+    EXPECT_NE(std::string::npos, sheet.json.find("\"name\":\"move\""));
+    EXPECT_NE(std::string::npos, sheet.json.find("\"cellShape\": \"triangle\""));
+  }
+}
+
 int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);
