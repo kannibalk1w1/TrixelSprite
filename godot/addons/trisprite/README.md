@@ -75,6 +75,15 @@ var image := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, rgba,
 `godot --path godot`) to see all four backends side by side. You can paint
 triangles with the mouse; `examples/demo.gd` is the code.
 
+`examples/sphere.tscn` (`godot --path godot res://examples/sphere.tscn`)
+wraps trixels onto a geodesic sphere. The icosahedron's 20 faces are N×N
+trixel triangles, and laid flat they form a net that is an ordinary
+trixel sprite. Hexels on the same lattice give a Goldberg sphere: all
+hexagons except 12 pentagons at the icosahedron's corners. Keys: T/H mode,
++/- size, G grid, 1–6 colour. Drag to turn, click to paint (on the sphere
+or on the net). Checked: 20·N² trixels cover exactly 4π with outward
+faces, and every hexel has 6 trixels except exactly 12 with 5 (N = 3–18).
+
 ## Tests
 
 ```sh
