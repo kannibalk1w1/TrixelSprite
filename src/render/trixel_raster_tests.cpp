@@ -17,6 +17,7 @@
 
 #include <map>
 #include <memory>
+#include <random>
 
 using namespace doc;
 using namespace render;
@@ -130,6 +131,37 @@ TEST(TrixelRaster, PartialRectMatchesFullRender)
     for (int x=0; x<rc.w; ++x)
       ASSERT_EQ(get_pixel(full.get(), rc.x+x, rc.y+y), get_pixel(part.get(), x, y))
         << x << "," << y;
+}
+
+TEST(TrixelRaster, RunFillMatchesPerPixelLookup)
+{
+  // Any shape, zoom (also fractional) and canvas offset gives the same
+  // result as asking proj.cellAt() for every pixel.
+  std::mt19937 rng(23);
+  for (CellShape shape : { CellShape::Triangle, CellShape::Hexagon }) {
+    const int W = 9, H = 7;
+    std::unique_ptr<Image> cells(Image::create(IMAGE_RGB, W, H));
+    for (int y=0; y<H; ++y)
+      for (int x=0; x<W; ++x)
+        put_pixel(cells.get(), x, y, cellColor(x, y));
+    for (auto zoom : { Zoom(1, 3), Zoom(1, 2), Zoom(2, 3), Zoom(1, 1), Zoom(3, 2),
+                       Zoom(5, 1), Zoom(12, 1), Zoom(40, 1) }) {
+      Projection proj(zoom, shape);
+      for (int iter=0; iter<5; ++iter) {
+        gfx::Point origin(int(rng() % 200) - 60, int(rng() % 200) - 60);
+        std::unique_ptr<Image> dst(Image::create(IMAGE_RGB, 1 + rng() % 120, 1 + rng() % 90));
+        rasterize_trixels(dst.get(), origin, cells.get(), gfx::Point(0, 0),
+                          gfx::Rect(0, 0, W, H), proj, kOutside);
+        for (int y=0; y<dst->height(); ++y)
+          for (int x=0; x<dst->width(); ++x) {
+            gfx::Point c = proj.cellAt(origin.x + x, origin.y + y);
+            color_t expected = (gfx::Rect(0, 0, W, H).contains(c) ? cellColor(c.x, c.y): kOutside);
+            ASSERT_EQ(expected, get_pixel(dst.get(), x, y))
+              << "shape " << int(shape) << " zoom " << zoom.scale() << " pixel " << x << "," << y;
+          }
+      }
+    }
+  }
 }
 
 int main(int argc, char** argv)

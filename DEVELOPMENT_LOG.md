@@ -3,6 +3,40 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — Performance: line-tool drag lag
+
+- Report from the project owner: lag while dragging the Line tool on a
+  trixel sprite.
+- `perf` was not usable (sandbox blocks perf events), so I measured with a
+  standalone benchmark and temporary timers around render, raster, grid and
+  blit (removed again before commit).
+- Findings:
+  - Every mouse move repaints about 9–28 small rectangles.
+  - The trixel grid redrew every lattice line of the whole sprite for each
+    rectangle. The hexel grid redrew every hexagon (cost grows with sprite
+    size).
+  - The rasteriser did a full cell lookup for every pixel.
+- Fixes:
+  - **Grid:** only cells near the painted area. Each edge is drawn once (by
+    the up triangle / lower hexel, border edges by the inner cell), from
+    vertex to vertex, so pixels do not depend on how the update is split.
+  - **Rasteriser:** fills runs. It estimates where the next trixel starts in
+    a pixel row, then checks the pixels on both sides with the exact
+    lookup. The output is identical to the per-pixel lookup.
+- Exactness:
+  - new test `RunFillMatchesPerPixelLookup` (trixel and hexel, fractional
+    zooms, random offsets);
+  - all fixture PNGs regenerate byte-identical;
+  - `verify.cjs` 1627/1627.
+- Results:
+  - Benchmark, 600×440 repaint: zoom 24 trixel 2.53 → 0.51 ms, hexel
+    4.86 → 0.57 ms. Zoom 6 is about the same (1.9 → 1.8 ms).
+  - Editor, 1910×1070 window, 64×64 trixel sprite at 1200%, 200 Line-drag
+    moves, same script for old and new code: paint work per move went from
+    **14.5 ms** (grid 9.9, raster 4.3) to **2.5 ms** (grid 0.65, raster 1.5).
+- Side effect: 4 upstream test binaries now link and pass (see
+  KNOWN_ISSUES.md). `ctest`: 36/47 pass.
+
 ## 2026-12-03 — M4.5 lattice brushes
 
 - `doc/lattice_brush.*`:

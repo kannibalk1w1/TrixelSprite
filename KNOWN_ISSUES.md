@@ -2,8 +2,11 @@
 
 ## Upstream (pre-existing, not caused by TriSprite)
 
-- 15 upstream test binaries do not compile or link on unmodified upstream
-  `master` (`5f8c7ed90`): `image_tests`, `remap_tests`, `sprite_tests`,
+- On unmodified upstream `master` (`5f8c7ed90`), 15 upstream test binaries
+  do not compile or link. Since M4, 4 of them link and pass, because app-lib
+  now links libarchive and libpng through `trisprite-lib`:
+  `extension_format_tests`, `split_filename_tests`, `errno_tests`,
+  `filename_formatter_tests`. The full original list is: `image_tests`, `remap_tests`, `sprite_tests`,
   `render_tests`, `accelerator_ui_tests`, `grid_ui_tests`,
   `extension_format_tests`, `file_tests`, `split_filename_tests`,
   `color_tests`, `document_api_tests`, `document_range_tests`,
@@ -22,8 +25,9 @@ Everything below applies to hexel sprites too, unless it says "trixel
 only". In addition, for hexels:
 - There is no command yet to convert a hexel sprite to a trixel sprite. The
   geometry (`hex::trixelsOfHex`) and the JSON `trixels` template are ready.
-- The hexel grid draws every hexagon outline, so shared edges are drawn twice
-  (cosmetic, slightly darker).
+- At low zoom (triangles a few pixels wide) the rasteriser does about 3 exact
+  cell lookups per triangle per pixel row; a large full-view repaint still
+  costs about 2 ms.
 
 Saving and data:
 - Trixel sprites can only be saved as `.trixel`. Other formats refuse them

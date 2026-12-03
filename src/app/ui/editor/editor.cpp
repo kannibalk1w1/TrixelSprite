@@ -664,39 +664,61 @@ void Editor::drawTrixelGrid(Graphics* g, const gfx::Rect& spriteBounds, const ap
 
   const render::Projection proj = projection();
   const double s = proj.zoom().scale();
-  const int w = m_sprite->width();
-  const int h = m_sprite->height();
   auto pt = [&](int i, int j) {
     return gfx::Point(spriteBounds.x + int(std::floor(i * s)),
                       spriteBounds.y + int(std::floor(j * doc::trixel::kRowHeight * s)));
   };
 
+  // Only the cells that touch the area being painted (one cell margin).
+  const gfx::Rect spriteCells = m_sprite->bounds();
+  gfx::Rect canvasClip = g->getClipBounds();
+  canvasClip.offset(-spriteBounds.x, -spriteBounds.y);
+  gfx::Rect cells = proj.canvasToCells(canvasClip);
+  cells.enlarge(1);
+  cells &= spriteCells;
+
+  // Each lattice edge is drawn once, from vertex to vertex, so the
+  // pixels do not depend on how the screen update is split.
+  auto edge = [&](const gfx::Point& a, const gfx::Point& b) {
+    g->drawLine(c, pt(a.x, a.y), pt(b.x, b.y));
+  };
+
   if (m_sprite->isHexel()) {
-    // Outline of every hexagon. Shared edges are drawn twice.
-    for (int r=0; r<h; ++r)
-      for (int q=0; q<w; ++q) {
+    // A hexel draws its 3 upper edges; a lower edge only on the border
+    // of the sprite. Neighbour offsets (odd-q layout) for edges
+    // left/top-left, top, top-right/right, right/bottom-right, bottom,
+    // bottom-left/left.
+    static const gfx::Point evenCol[6] = { {-1,-1}, {0,-1}, {1,-1}, {1,0}, {0,1}, {-1,0} };
+    static const gfx::Point oddCol[6]  = { {-1, 0}, {0,-1}, {1, 0}, {1,1}, {0,1}, {-1,1} };
+    for (int r=cells.y; r<cells.y2(); ++r)
+      for (int q=cells.x; q<cells.x2(); ++q) {
         gfx::Point v[6];
         doc::hex::cellVertices(gfx::Point(q, r), v);
+        const gfx::Point* n = ((q & 1) ? oddCol: evenCol);
         for (int k=0; k<6; ++k)
-          g->drawLine(c, pt(v[k].x, v[k].y), pt(v[(k+1)%6].x, v[(k+1)%6].y));
+          if (k < 3 || !spriteCells.contains(gfx::Point(q, r) + n[k]))
+            edge(v[k], v[(k+1)%6]);
       }
     return;
   }
 
-  // Horizontal edges on row line j belong to the cells with x+j odd.
-  for (int j=0; j<=h; ++j) {
-    int x0 = ((j & 1) ? 0: 1);
-    int x1 = w-1 - (((w-1+j) & 1) ? 0: 1);
-    if (x0 <= x1)
-      g->drawLine(c, pt(x0, j), pt(x1+2, j));
-  }
-
-  // Lines with i+j constant go up-right; lines with i-j constant go
-  // down-right. Both only pass through vertices where i+j is odd.
-  for (int k=1; k<=w+1+h; k+=2)
-    g->drawLine(c, pt(k, 0), pt(k-h, h));
-  for (int k=-h+((h+1)&1); k<=w+1; k+=2)
-    g->drawLine(c, pt(k, 0), pt(k+h, h));
+  // Trixels: an edge between two sprite cells is drawn by its up
+  // triangle; border edges by the cell inside the sprite.
+  for (int y=cells.y; y<cells.y2(); ++y)
+    for (int x=cells.x; x<cells.x2(); ++x) {
+      const bool up = doc::trixel::isUp(x, y);
+      gfx::Point v[3], n[3];
+      doc::trixel::cellVertices(gfx::Point(x, y), v);
+      if (up) {
+        n[0] = gfx::Point(x+1, y); n[1] = gfx::Point(x, y+1); n[2] = gfx::Point(x-1, y);
+      }
+      else {
+        n[0] = gfx::Point(x, y-1); n[1] = gfx::Point(x+1, y); n[2] = gfx::Point(x-1, y);
+      }
+      for (int k=0; k<3; ++k)
+        if (up || !spriteCells.contains(n[k]))
+          edge(v[k], v[(k+1)%3]);
+    }
 }
 
 void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
