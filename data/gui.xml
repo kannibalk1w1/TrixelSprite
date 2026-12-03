@@ -559,6 +559,23 @@
             <param name="target" value="mask" />
             <param name="angle" value="-90" />
           </item>
+          <separator />
+          <item command="Rotate" text="60 CW (trixel/hexel)">
+            <param name="target" value="mask" />
+            <param name="angle" value="60" />
+          </item>
+          <item command="Rotate" text="60 CCW (trixel/hexel)">
+            <param name="target" value="mask" />
+            <param name="angle" value="-60" />
+          </item>
+          <item command="Rotate" text="120 CW (trixel/hexel)">
+            <param name="target" value="mask" />
+            <param name="angle" value="120" />
+          </item>
+          <item command="Rotate" text="120 CCW (trixel/hexel)">
+            <param name="target" value="mask" />
+            <param name="angle" value="-120" />
+          </item>
         </menu>
         <item command="Flip" text="Flip &amp;Horizontal">
           <param name="target" value="mask" />
@@ -648,6 +665,23 @@
           <item command="Rotate" text="90 CCW">
             <param name="target" value="canvas" />
             <param name="angle" value="-90" />
+          </item>
+          <separator />
+          <item command="Rotate" text="60 CW (trixel/hexel)">
+            <param name="target" value="canvas" />
+            <param name="angle" value="60" />
+          </item>
+          <item command="Rotate" text="60 CCW (trixel/hexel)">
+            <param name="target" value="canvas" />
+            <param name="angle" value="-60" />
+          </item>
+          <item command="Rotate" text="120 CW (trixel/hexel)">
+            <param name="target" value="canvas" />
+            <param name="angle" value="120" />
+          </item>
+          <item command="Rotate" text="120 CCW (trixel/hexel)">
+            <param name="target" value="canvas" />
+            <param name="angle" value="-120" />
           </item>
           <separator />
           <item command="Flip" text="Flip Canvas &amp;Horizontal">

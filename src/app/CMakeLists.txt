@@ -491,6 +491,7 @@ add_library(app-lib
   util/msk_file.cpp
   util/new_image_from_mask.cpp
   util/pic_file.cpp
+  util/lattice_cels.cpp
   util/range_utils.cpp
   widget_loader.cpp
   xml_document.cpp

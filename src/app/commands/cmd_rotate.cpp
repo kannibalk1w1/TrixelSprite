@@ -11,6 +11,7 @@
 
 #include "app/app.h"
 #include "app/commands/cmd_rotate.h"
+#include "app/util/lattice_cels.h"
 #include "app/commands/params.h"
 #include "app/context_access.h"
 #include "app/document_api.h"
@@ -181,23 +182,61 @@ std::vector<CommandParamInfo> RotateCommand::onDescribeParams() const
 {
   return {
     {"target", "mask rotates the selection; default rotates the sprite.", false, ""},
-    {"angle", "Rotation angle in degrees (90, 180 or -90).", false, ""},
+    {"angle", "Rotation angle in degrees: 90, 180 or -90; trixel and hexel sprites use multiples of 60.", false, ""},
   };
 }
 
 bool RotateCommand::onEnabled(Context* context)
 {
-  // Square-pixel transform: it would break the trixel/hexel lattice.
-  // Native lattice transforms are planned (ROADMAP.md, M4).
-  if (context->activeDocument() && !context->activeDocument()->sprite()->isSquare())
-    return false;
+  if (context->activeDocument()) {
+    const bool square = context->activeDocument()->sprite()->isSquare();
+    // Square sprites rotate by 90 degrees, trixel/hexel sprites by 60.
+    // Rotating a selected area of a trixel/hexel sprite is not
+    // supported yet.
+    if (square && m_angle % 90 != 0)
+      return false;
+    if (!square && (m_angle % 60 != 0 ||
+                    (m_flipMask && context->activeDocument()->isMaskVisible())))
+      return false;
+  }
 
   return context->checkFlags(ContextFlags::ActiveDocumentIsWritable |
                              ContextFlags::HasActiveSprite);
 }
 
+// Cels that a lattice transform changes: the whole sprite, or the
+// timeline range / current cel.
+static doc::CelList lattice_target_cels(Context* context, bool wholeSprite)
+{
+  doc::CelList cels;
+  Site site = context->activeSite();
+  if (!site.sprite())
+    return cels;
+  if (wholeSprite) {
+    for (auto cel : site.sprite()->uniqueCels())
+      cels.push_back(cel);
+  }
+  else {
+    auto range = App::instance()->timeline()->range();
+    if (range.enabled())
+      cels = get_unique_cels(site.sprite(), range);
+    else if (site.cel())
+      cels.push_back(site.cel());
+  }
+  return cels;
+}
+
+
 void RotateCommand::onExecute(Context* context)
 {
+  if (context->activeDocument() && !context->activeDocument()->sprite()->isSquare()) {
+    transform_lattice_cels(
+      context, lattice_target_cels(context, !m_flipMask),
+      canvas_lattice_transform(context->activeDocument()->sprite(), m_angle, 0),
+      "Rotate Cells");
+    return;
+  }
+
   {
     Site site = context->activeSite();
     CelList cels;

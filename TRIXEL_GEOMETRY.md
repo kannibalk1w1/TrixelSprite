@@ -102,42 +102,57 @@ Each neighbour has the opposite orientation and shares exactly two vertices
 vertex. Flood fill and other connectivity operations must use edge
 neighbours.
 
-### Lattice lines
+### Lattice symmetries (implemented: `src/doc/lattice_transform.*`)
 
-There are three families of lattice lines, each through vertices only:
+Vertices relative to a centre vertex `C` are written as `m·a + n·b`, with
+`a = (2,0)` (one edge to the right) and `b = (1,1)` (one edge down-right at
+60°). So `Δi = 2m + n` and `Δj = n`, and `m` is always an integer because
+`Δi + Δj` is even.
 
-- rows: `j = const`,
-- rising diagonals: `i + j = k` (k odd),
-- falling diagonals: `i − j = k` (k odd).
+- **Rotation** by 60° clockwise on screen: `(m, n) → (−n, m + n)`.
+- **Left-right mirror** about the vertical line through `C`:
+  `(m, n) → (−m − n, n)`.
+- **Top-bottom mirror** about the row line through `C`: the left-right
+  mirror followed by a half turn.
 
-A triangle is the region between consecutive lines of all three families.
-That gives the planned integer **triple coordinates** used for exact
-60°/120°/180° rotation and for reflection on the three lattice axes. A
-rotation by 60° permutes the three families (with sign changes). On integer
-triples that is a permutation and negation, which cannot accumulate
-floating-point error.
+Together these give all 12 symmetries of the lattice (dihedral group D6),
+using integer arithmetic only. 600 successive 60° turns return every cell
+exactly (tested).
 
-The exact `(x, y) ↔ triple` mapping will be defined and tested in M4 before
-any transform code uses it.
+Mapping cells:
+- **Trixel:** transform the 3 vertices. The new cell is
+  `(min i, min j)` of the result.
+- **Hexel:** transform the centre vertex, then use the inverse of
+  `C(q,r)`. The centre `C` must then be a hexel centre
+  (`is_valid_transform`).
+
+Tests compare every vertex, trixel centroid and hexel centre with a
+floating-point rotation of world coordinates. A mutation that flips the
+rotation direction is caught.
 
 ### Valid rotation centres
 
-- **Lattice vertex:** 6-fold (60° steps).
-- **Triangle centroid:** 3-fold (120° steps).
-- **Edge midpoint:** 2-fold (180°).
+- **Lattice vertex:** 6-fold (60° steps). This is what the editor uses.
+- **Triangle centroid:** 3-fold (120° steps). Not offered yet.
+- **Edge midpoint:** 2-fold (180°). Not offered yet.
 
-Rotations around any other point do not map the lattice onto itself and must
-not be offered as lossless.
+Rotations about any other point do not map the lattice onto itself.
 
-### Reflection axes
+### In the editor (M4)
 
-- Vertical lines through vertices or through cell centres (`u = integer`):
-  these keep each row and preserve orientation.
-- The lines at 60° and 120° that the lattice lines define.
-
-Horizontal reflection (top to bottom) maps up triangles to down triangles in
-mirrored rows. It is lossless only around row lines, and it changes parity by
-one row.
+- Edit › Flip Horizontal / Vertical (Shift+H / Shift+V), Edit › Rotate, and
+  Sprite › Rotate Canvas offer 180° and ±60° / ±120°. 90° stays disabled.
+- The centre is the lattice vertex (or hexel centre) nearest the canvas
+  centre, from `canvas_center()`.
+  - A left-right mirror maps the canvas onto itself when the trixel width
+    is odd.
+  - A top-bottom mirror does so when the height is even.
+- Edit targets the current cel or the timeline range; Sprite targets every
+  cel.
+- Normal cels can grow outside the canvas, so no cell is lost. Background
+  layers are clipped to the canvas after a confirmation.
+- Each linked cel is changed once. The selection is cleared.
+  Transforming a selected area is not supported yet.
 
 ## 6. Lattice translations (parity)
 

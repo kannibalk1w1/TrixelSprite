@@ -10,6 +10,8 @@
 #endif
 
 #include "app/commands/cmd_flip.h"
+#include "doc/site.h"
+#include "app/util/lattice_cels.h"
 
 #include "app/app.h"
 #include "app/cmd/flip_mask.h"
@@ -65,16 +67,48 @@ std::vector<CommandParamInfo> FlipCommand::onDescribeParams() const
 
 bool FlipCommand::onEnabled(Context* context)
 {
-  // Square-pixel transform: it would break the trixel/hexel lattice.
-  // Native lattice transforms are planned (ROADMAP.md, M4).
-  if (context->activeDocument() && !context->activeDocument()->sprite()->isSquare())
+  // Trixel/hexel sprites use lattice mirrors. Flipping a selected area
+  // is not supported for them yet.
+  if (context->activeDocument() && !context->activeDocument()->sprite()->isSquare() &&
+      context->activeDocument()->isMaskVisible())
     return false;
 
   return context->checkFlags(ContextFlags::ActiveDocumentIsWritable);
 }
 
+// Cels that a lattice transform changes: the whole sprite, or the
+// timeline range / current cel.
+static doc::CelList lattice_target_cels(Context* context, bool wholeSprite)
+{
+  doc::CelList cels;
+  Site site = context->activeSite();
+  if (!site.sprite())
+    return cels;
+  if (wholeSprite) {
+    for (auto cel : site.sprite()->uniqueCels())
+      cels.push_back(cel);
+  }
+  else {
+    auto range = App::instance()->timeline()->range();
+    if (range.enabled())
+      cels = get_unique_cels(site.sprite(), range);
+    else if (site.cel())
+      cels.push_back(site.cel());
+  }
+  return cels;
+}
+
 void FlipCommand::onExecute(Context* context)
 {
+  if (context->activeDocument() && !context->activeDocument()->sprite()->isSquare()) {
+    const bool horizontal = (m_flipType == doc::algorithm::FlipHorizontal);
+    transform_lattice_cels(
+      context, lattice_target_cels(context, !m_flipMask),
+      canvas_lattice_transform(context->activeDocument()->sprite(), 0, horizontal ? 1: 2),
+      horizontal ? "Flip Horizontal": "Flip Vertical");
+    return;
+  }
+
   ContextWriter writer(context);
   Document* document = writer.document();
   Sprite* sprite = writer.sprite();

@@ -93,8 +93,10 @@ Order matters. Each item is a separate commit.
   random images against independently computed components.
 - Selection boundaries on triangle edges. Copy/paste with parity rules.
 - Triangle and hexagon brushes.
-- Native 60°/120°/180° rotation and the three reflection axes, using integer
-  triple coordinates.
+- ✅ Native 60°/120°/180° rotation and lattice mirrors, using integer basis
+  coordinates (`doc/lattice_transform.*`). In the editor: Flip H/V,
+  Rotate 180° / ±60° / ±120° on cels or the whole sprite. Selection-area
+  transforms are still to do.
 - Symmetry (2-way, 3-way, 6-way) around valid lattice centres.
 - Lattice snapping. Disable the square rotate/flip commands for trixel sprites
   until the native versions exist.

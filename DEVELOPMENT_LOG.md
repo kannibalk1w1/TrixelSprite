@@ -3,6 +3,30 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M4.1–M4.2 flood fill and lattice transforms
+
+- `floodfill_cells()` gives edge-connected fills (3 neighbours for trixels,
+  6 for hexels) in sprite coordinates. Square sprites and non-contiguous
+  mode use the original scanline fill. 4 tests, including 600 random images
+  against independent components (which also regression-tests the
+  original square fill).
+  - UI: a down triangle above an up triangle (corner contact only), in a
+    cel at an odd offset. The bucket filled only the clicked one.
+- `doc/lattice_transform.*`: exact D6 symmetries with integer `(m,n)` basis
+  maths, trixel and hexel cell maps, `canvas_center()`, and
+  `transform_cells_image()`. 6 tests against floating-point world rotation.
+  Mutation check: reversing the rotation direction fails 3 tests.
+- `app/util/lattice_cels.*` applies a transform to cels in one transaction:
+  - linked cels are changed once;
+  - background layers are clipped after a confirmation;
+  - the selection is cleared.
+  Flip and Rotate use it for trixel/hexel sprites. New ±60° / ±120° menu
+  items; 90° stays disabled.
+  - UI: on the iso-cube fixture, Rotate Canvas 60 CW kept every cube as
+    three rhombi; Flip Horizontal mirrored them; two undos restored a
+    rendered PNG byte-identical to the original. A hexel fixture rotated by
+    60° about a hexel centre.
+
 ## 2026-12-03 — M3 layers and animation
 
 - **Fixed a silent corruption path.** `DocumentExporter` (Export Sprite

@@ -50,9 +50,12 @@ Editing:
   8-cell brush.
 - Selection marching ants, layer edges and transform handles use cell
   bounding boxes, not triangle outlines.
-- Flip, rotate, sprite size, Edit › Shift (wrap) and the transform scale and
-  rotate handles are disabled for trixel and hexel sprites until native
-  lattice transforms exist (M4).
+- Flip and rotate (180°, ±60°, ±120°) use exact lattice transforms. 90°
+  rotation, Sprite Size, Edit › Shift (wrap) and the transform scale/rotate
+  handles stay disabled for trixel and hexel sprites.
+- Flipping or rotating a selected area is not supported yet (the commands
+  are disabled while a selection is visible). Rotations about triangle
+  centroids or edge midpoints are not offered yet.
 - Moves snap to lattice translations (TRIXEL_GEOMETRY.md §6). With a 1-cell
   step the drag can feel coarse on trixels: horizontal moves go in steps of
   two cell columns (one full triangle).
