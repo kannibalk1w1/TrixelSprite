@@ -281,6 +281,7 @@ INSTANTIATE_TEST_SUITE_P(
     std::make_tuple(IMAGE_RGB, CellShape::Triangle, 7, 5),      // odd sizes
     std::make_tuple(IMAGE_INDEXED, CellShape::Triangle, 9, 4),
     std::make_tuple(IMAGE_GRAYSCALE, CellShape::Triangle, 3, 3),
+    std::make_tuple(IMAGE_RGB, CellShape::Hexagon, 7, 4),       // hexels
     std::make_tuple(IMAGE_RGB, CellShape::Square, 32, 32),      // pixel sprites too
     std::make_tuple(IMAGE_INDEXED, CellShape::Square, 1, 1)));
 

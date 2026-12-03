@@ -36,6 +36,7 @@ add_library(doc-lib
   frame_tag.cpp
   frame_tag_io.cpp
   frame_tags.cpp
+  hex_geometry.cpp
   handle_anidir.cpp
   image.cpp
   image_impl.cpp

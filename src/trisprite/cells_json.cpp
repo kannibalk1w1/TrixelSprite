@@ -13,6 +13,7 @@
 #include "doc/blend_mode.h"
 #include "doc/cel.h"
 #include "doc/frame_tag.h"
+#include "doc/hex_geometry.h"
 #include "doc/image.h"
 #include "doc/layer.h"
 #include "doc/palette.h"
@@ -79,6 +80,55 @@ void writeGeometry(JsonWriter& w, const Sprite* sprite)
     w.endObject();
 
     gfx::SizeF sz = trixel::canvasSize(sprite->width(), sprite->height());
+    w.key("bounds").beginObject(true);
+    w.field("x", 0); w.field("y", 0);
+    w.field("width", sz.w); w.field("height", sz.h);
+    w.endObject();
+    w.key("pivot").beginObject(true);
+    w.field("x", sz.w/2); w.field("y", sz.h/2);
+    w.field("source", "canvas-center");
+    w.endObject();
+  }
+  else if (shape == CellShape::Hexagon) {
+    w.field("centerRule", "center vertex of (x, y) = (3x + 2, 2y + (x & 1) + 1)");
+    w.field("vertexToWorld", "[i, j * rowHeight]");
+    w.field("edgeLength", 2);
+    w.field("rowHeight", trixel::kRowHeight);
+
+    // Templates relative to the centre vertex.
+    gfx::Point v[6], t[6];
+    const gfx::Point c = hex::centerVertex(gfx::Point(0, 0));
+    hex::cellVertices(gfx::Point(0, 0), v);
+    hex::trixelsOfHex(gfx::Point(0, 0), t);
+    std::vector<std::pair<int,int>> vs, ts;
+    for (int k=0; k<6; ++k) {
+      vs.push_back({ v[k].x - c.x, v[k].y - c.y });
+      ts.push_back({ t[k].x - c.x, t[k].y - c.y });
+    }
+    w.key("vertices").beginObject();
+    w.key("hexagon");
+    writePairs(w, vs);
+    w.endObject();
+    // The 6 trixels of each hexel (cell = centre + offset), for
+    // converting hexel art to trixel art.
+    w.key("trixels").beginObject();
+    w.key("hexagon");
+    writePairs(w, ts);
+    w.endObject();
+
+    w.key("neighbors").beginObject();
+    for (int parity=0; parity<2; ++parity) {
+      gfx::Point n[6];
+      hex::cellNeighbours(gfx::Point(parity, 0), n);
+      std::vector<std::pair<int,int>> ns;
+      for (auto& p : n)
+        ns.push_back({ p.x - parity, p.y });
+      w.key(parity ? "oddColumn": "evenColumn");
+      writePairs(w, ns);
+    }
+    w.endObject();
+
+    gfx::SizeF sz = hex::canvasSize(sprite->width(), sprite->height());
     w.key("bounds").beginObject(true);
     w.field("x", 0); w.field("y", 0);
     w.field("width", sz.w); w.field("height", sz.h);

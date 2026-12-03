@@ -16,7 +16,14 @@
 - On first launch, bundled format scripts request file permissions in a
   series of dialogs.
 
-## Trixel sprites (M1 limitations)
+## Trixel and hexel sprites (current limitations)
+
+Everything below applies to hexel sprites too, unless it says "trixel
+only". In addition, for hexels:
+- There is no command yet to convert a hexel sprite to a trixel sprite. The
+  geometry (`hex::trixelsOfHex`) and the JSON `trixels` template are ready.
+- The hexel grid draws every hexagon outline, so shared edges are drawn twice
+  (cosmetic, slightly darker).
 
 Saving and data:
 - Trixel sprites can only be saved as `.trixel`. Other formats refuse them

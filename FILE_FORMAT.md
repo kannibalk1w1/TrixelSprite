@@ -73,7 +73,7 @@ Field rules:
 
 | Field | Meaning |
 |-------|---------|
-| `geometry.cellShape` / `geometry.lattice` | `"square"/"square"` or `"triangle"/"rows-v1"` (TRIXEL_GEOMETRY.md). `"hexagon"` is reserved for hexel sprites (M2). |
+| `geometry.cellShape` / `geometry.lattice` | `"square"/"square"`, `"triangle"/"rows-v1"` or `"hexagon"/"hex-flat-v1"` (TRIXEL_GEOMETRY.md §8). |
 | `width`, `height` | Size in cells, 1–65535. |
 | `colorMode` | `"rgba"`, `"grayscale"` or `"indexed"`. |
 | `transparentIndex` | Palette index used as transparent in indexed mode. |
@@ -176,6 +176,11 @@ How to read it:
   `(i, j)` is `(i, j·rowHeight)`, where X is in half-edge units. Square sprites
   use `vertices.square` and `rowHeight` 1.
 - **Neighbours:** `neighbors` gives the edge-connected neighbour offsets.
+- **Hexels** (`cellShape: "hexagon"`): the centre vertex of cell `(x, y)` is
+  given by `centerRule`, `(3x+2, 2y+(x&1)+1)`. `vertices.hexagon` holds the 6
+  corners, and `trixels.hexagon` the 6 trixel cells of the hexel, both
+  relative to the centre. `neighbors.evenColumn` / `neighbors.oddColumn` give
+  offsets that depend on column parity.
 - **Colours:**
   - `rgba` mode: `colour` indexes `colors`, a table of the colours used.
     Grayscale sprites are exported as `rgba`.

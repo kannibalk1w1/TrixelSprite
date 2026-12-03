@@ -20,10 +20,11 @@ namespace doc {
   enum class CellShape : uint8_t {
     Square = 0,
     Triangle = 1,
+    Hexagon = 2,
   };
 
   inline bool is_valid_cell_shape(int value) {
-    return value == int(CellShape::Square) || value == int(CellShape::Triangle);
+    return value >= int(CellShape::Square) && value <= int(CellShape::Hexagon);
   }
 
   // Equilateral triangle lattice with horizontal rows.

@@ -1,18 +1,28 @@
 # TriSprite — native trixel art editor (LibreSprite fork)
 
 TriSprite is a fork of [LibreSprite](https://github.com/LibreSprite/LibreSprite)
-that adds **native triangular pixel (trixel) editing**. A trixel sprite stores
-one colour per equilateral triangle. The triangles are addressed by integer
-cell coordinates and are never baked into a square-pixel bitmap.
+that adds **native triangular pixel (trixel) and hexagon (hexel) editing**. A
+trixel sprite stores one colour per equilateral triangle; a hexel sprite
+stores one colour per flat-top hexagon (exactly 6 trixels). Cells are
+addressed by integer coordinates and are never baked into a square-pixel
+bitmap.
 Conventional pixel sprites keep working as in LibreSprite.
 
 ![Trixel canvas with grid](docs/trisprite/m1-trixel-canvas.png)
 
-**Status: early development (milestone M1).** You can create a trixel sprite
-(*File › New › Sprite Type: Trixel Sprite*), draw, erase, pick colours,
-undo/redo, zoom and show the triangle grid (*View › Show › Pixel Grid*).
-Saving trixel sprites is disabled until the native `.trixel` format lands
-(M2).
+**Status: early development (milestone M2).** You can:
+- create pixel, trixel or hexel sprites (*File › New › Sprite Type*);
+- draw with edge-connected strokes, erase, pick colours, undo/redo, zoom, and
+  show the cell grid (*View › Show › Pixel Grid*);
+- save and reopen losslessly as `.trixel`;
+- export rendered PNGs at any scale, or engine-independent cell JSON
+  (*File › Export …*).
+
+Tools for pipelines:
+- `trisprite-cli` (export, render, inspect);
+- `tools/trixel-viewer/` (a standalone reference decoder and viewer with a
+  mesh/OBJ export);
+- `tests/fixtures/` (example files).
 
 | Document | Contents |
 |----------|----------|
@@ -23,6 +33,7 @@ Saving trixel sprites is disabled until the native `.trixel` format lands
 | [BUILDING.md](BUILDING.md) | Verified build instructions |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Current limitations |
 | [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) | What was done and verified |
+| [tools/trixel-viewer/README.md](tools/trixel-viewer/README.md) | Reference decoder, viewer and cross-check |
 
 TriSprite is distributed under the same terms as LibreSprite (GPL-2.0, see
 [LICENSE.txt](LICENSE.txt)). All upstream copyright notices are kept. The

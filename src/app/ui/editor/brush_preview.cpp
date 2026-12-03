@@ -28,6 +28,7 @@
 #include "doc/algo.h"
 #include "doc/blend_internals.h"
 #include "doc/brush.h"
+#include "doc/hex_geometry.h"
 #include "doc/cel.h"
 #include "doc/image_impl.h"
 #include "doc/layer.h"
@@ -360,8 +361,8 @@ void BrushPreview::forEachBrushPixel(
   if (m_type & BRUSH_BOUNDARIES)
     traceBrushBoundaries(g, spritePos, color, pixelDelegate);
 
-  // Outline of the triangle under the mouse.
-  if (m_editor->sprite() && m_editor->sprite()->isTrixel())
+  // Outline of the trixel or hexel under the mouse.
+  if (m_editor->sprite() && !m_editor->sprite()->isSquare())
     traceTrixelCell(g, spritePos, color, pixelDelegate);
 
   // Depending on the editor zoom, maybe we need subpixel movement (a
@@ -442,11 +443,11 @@ void BrushPreview::traceTrixelCell(ui::Graphics* g,
                                    gfx::Color color,
                                    PixelDelegate pixelDelegate)
 {
-  gfx::Point v[3];
-  doc::trixel::cellVertices(cell, v);
-  for (int e=0; e<3; ++e) {
+  const std::vector<gfx::Point> v =
+    doc::cell_outline(m_editor->sprite()->cellShape(), cell);
+  for (size_t e=0; e<v.size(); ++e) {
     gfx::Point a = m_editor->trixelVertexToScreen(v[e]);
-    gfx::Point b = m_editor->trixelVertexToScreen(v[(e+1)%3]);
+    gfx::Point b = m_editor->trixelVertexToScreen(v[(e+1)%v.size()]);
 
     // Bresenham line from a to b.
     int dx = std::abs(b.x-a.x), sx = (a.x < b.x ? 1: -1);

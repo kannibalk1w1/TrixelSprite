@@ -5,9 +5,10 @@
     <box vertical="true">
 
       <separator text="Sprite Type:" left="true" horizontal="true" />
-      <buttonset columns="2" id="cell_shape">
-        <item text="&amp;Pixel Sprite" tooltip="Conventional square pixels" tooltip_dir="bottom" />
-        <item text="Tri&amp;xel Sprite" tooltip="Native triangular cells (trixels).&#10;Width and height are in cells." tooltip_dir="bottom" />
+      <buttonset columns="3" id="cell_shape">
+        <item text="&amp;Pixel" tooltip="Pixel sprite: conventional square pixels" tooltip_dir="bottom" />
+        <item text="Tri&amp;xel" tooltip="Trixel sprite: native triangular cells.&#10;Width and height are in cells." tooltip_dir="bottom" />
+        <item text="H&amp;exel" tooltip="Hexel sprite: flat-top hexagons, each made of 6 trixels.&#10;Width and height are in cells." tooltip_dir="bottom" />
       </buttonset>
 
       <separator text="Size:" left="true" horizontal="true" />

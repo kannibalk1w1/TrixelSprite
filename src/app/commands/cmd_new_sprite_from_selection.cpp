@@ -65,11 +65,14 @@ void NewSpriteFromSelectionCommand::onExecute(Context* context)
 
   Palette* palette = sprite->palette(site.frame());
 
-  // Trixel orientation depends on x+y parity. Add one empty column
-  // when the selection origin has odd parity, so no triangle flips.
+  // Trixel orientation depends on x+y parity, and hexel columns on x
+  // parity. Add one empty column when the selection origin would change
+  // the cell layout.
   int dx = 0;
   if (sprite->isTrixel() &&
       !doc::trixel::isUp(mask->bounds().x, mask->bounds().y))
+    dx = 1;
+  else if (sprite->isHexel() && (mask->bounds().x & 1))
     dx = 1;
 
   std::unique_ptr<Sprite> dstSprite(

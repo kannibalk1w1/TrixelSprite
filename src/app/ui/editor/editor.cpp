@@ -50,6 +50,7 @@
 #include "doc/doc.h"
 #include "doc/document_event.h"
 #include "doc/mask_boundaries.h"
+#include "doc/hex_geometry.h"
 #include "render/trixel_raster.h"
 #include "she/surface.h"
 #include "she/system.h"
@@ -463,7 +464,7 @@ void Editor::renderSpriteArea(Image* dst, const gfx::Clip& area, const render::Z
 
 void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& spriteRectToDraw, int dx, int dy)
 {
-  if (m_sprite->isTrixel()) {
+  if (!m_sprite->isSquare()) {
     drawOneTrixelSpriteUnclippedRect(g, spriteRectToDraw);
     return;
   }
@@ -571,11 +572,9 @@ void Editor::drawOneTrixelSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& 
   if (cellsToDraw.isEmpty())
     return;
 
-  // Canvas pixels covered by these cells. A cell is two columns wide.
+  // Canvas pixels covered by these cells.
   const gfx::Size canvasSize = proj.canvasSize(m_sprite->width(), m_sprite->height());
-  gfx::Rect rc(proj.applyX(cellsToDraw.x), proj.applyY(cellsToDraw.y), 0, 0);
-  rc.w = proj.applyX(cellsToDraw.x2()+1) - rc.x;
-  rc.h = proj.applyY(cellsToDraw.y2()) - rc.y;
+  gfx::Rect rc = proj.cellsToCanvas(cellsToDraw);
   rc &= gfx::Rect(canvasSize);
 
   int dest_x = m_padding.x + rc.x;
@@ -651,8 +650,9 @@ void Editor::drawOneTrixelSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& 
   }
 }
 
-// Draws the triangle lattice: the row lines and the two diagonal
-// families (i+j = k and i-j = k, see TRIXEL_GEOMETRY.md).
+// Draws the cell lattice. Trixels: the row lines and the two diagonal
+// families (i+j = k and i-j = k, see TRIXEL_GEOMETRY.md). Hexels: the
+// outline of each hexagon.
 void Editor::drawTrixelGrid(Graphics* g, const gfx::Rect& spriteBounds, const app::Color& color, int alpha)
 {
   if ((m_flags & kShowGrid) == 0)
@@ -669,6 +669,18 @@ void Editor::drawTrixelGrid(Graphics* g, const gfx::Rect& spriteBounds, const ap
     return gfx::Point(spriteBounds.x + int(std::floor(i * s)),
                       spriteBounds.y + int(std::floor(j * doc::trixel::kRowHeight * s)));
   };
+
+  if (m_sprite->isHexel()) {
+    // Outline of every hexagon. Shared edges are drawn twice.
+    for (int r=0; r<h; ++r)
+      for (int q=0; q<w; ++q) {
+        gfx::Point v[6];
+        doc::hex::cellVertices(gfx::Point(q, r), v);
+        for (int k=0; k<6; ++k)
+          g->drawLine(c, pt(v[k].x, v[k].y), pt(v[(k+1)%6].x, v[(k+1)%6].y));
+      }
+    return;
+  }
 
   // Horizontal edges on row line j belong to the cells with x+j odd.
   for (int j=0; j<=h; ++j) {
@@ -701,8 +713,8 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     client.y + m_padding.y,
     canvasSize.w, canvasSize.h);
   gfx::Rect enclosingRect = spriteRect;
-  // Tiled mode is not supported for trixel sprites yet.
-  const bool tiledAllowed = !m_sprite->isTrixel();
+  // Tiled mode is not supported for trixel and hexel sprites yet.
+  const bool tiledAllowed = m_sprite->isSquare();
 
   // Draw the main sprite at the center.
   drawOneSpriteUnclippedRect(g, rc, 0, 0);
@@ -763,7 +775,7 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
           alpha = MID(0, alpha, 255);
         }
 
-        if (m_sprite->isTrixel())
+        if (!m_sprite->isSquare())
           drawTrixelGrid(g, enclosingRect, m_docPref.pixelGrid.color(), alpha);
         else
           drawGrid(g, enclosingRect, Rect(0, 0, 1, 1),
@@ -771,7 +783,7 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
       }
 
       // Draw the grid (the rectangular grid is not supported for trixel sprites yet)
-      if (m_docPref.show.grid() && m_globPref.show.showExtras() && !m_sprite->isTrixel()) {
+      if (m_docPref.show.grid() && m_globPref.show.showExtras() && m_sprite->isSquare()) {
         gfx::Rect gridrc = m_docPref.grid.bounds();
         if (m_zoom.apply(gridrc.w) > 2 &&
           m_zoom.apply(gridrc.h) > 2) {
@@ -1160,14 +1172,15 @@ Rect Editor::screenToEditor(const Rect& rc)
 
 Rect Editor::editorToScreen(const Rect& rc)
 {
-  // A trixel cell is two columns wide, so a cell rectangle covers one
-  // more column on the right.
-  gfx::Point p2 = rc.point2();
-  if (m_sprite && m_sprite->isTrixel())
-    ++p2.x;
+  if (m_sprite && !m_sprite->isSquare()) {
+    // Bounding box of all cells of the rectangle (trixels and hexels are
+    // wider than one cell column).
+    gfx::Rect canvas = projection().cellsToCanvas(rc);
+    return canvas.offset(editorToScreen(gfx::Point(0, 0)));
+  }
   return gfx::Rect(
     editorToScreen(rc.origin()),
-    editorToScreen(p2));
+    editorToScreen(rc.point2()));
 }
 
 void Editor::addObserver(EditorObserver* observer)
@@ -1656,7 +1669,7 @@ void Editor::setZoomAndCenterInMouse(const Zoom& zoom,
       screenPos = mousePos;
       break;
   }
-  if (m_sprite->isTrixel()) {
+  if (!m_sprite->isSquare()) {
     // Keep the world point under screenPos at the same screen position.
     gfx::Point scroll = view->viewScroll();
     double wx = (screenPos.x - vp.x + scroll.x - m_padding.x) / m_zoom.scale();

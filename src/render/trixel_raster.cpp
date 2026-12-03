@@ -49,10 +49,7 @@ void rasterize_trixels(Image* dst,
 gfx::Rect trixel_cells_for_canvas_rect(const gfx::Rect& canvasRect,
                                        const Projection& proj)
 {
-  double s = proj.zoom().scale();
-  return doc::trixel::cellsTouchingRect(
-    gfx::RectF(canvasRect.x / s, canvasRect.y / s,
-               canvasRect.w / s, canvasRect.h / s));
+  return proj.canvasToCells(canvasRect);
 }
 
 } // namespace render

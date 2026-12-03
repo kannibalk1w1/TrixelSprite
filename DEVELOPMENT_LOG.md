@@ -3,6 +3,36 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M2.8 hexel sprites
+
+- `doc/hex_geometry.*` adds the flat-top hex lattice on the trixel lattice:
+  centres `(3q+2, 2r+(q&1)+1)`, 6 trixels per hexel, the hit test via
+  trixel → hexel, cube-coordinate neighbours and lines, and
+  `cell_outline()`. 9 tests:
+  - the hexes tile the plane;
+  - 200,000 random points match an independent point-in-hexagon test;
+  - neighbours share exactly one edge;
+  - the canvas size is exact;
+  - lines are edge-connected.
+- `CellShape::Hexagon`, `Sprite::isHexel()/isSquare()`. All non-square paths
+  now test `!isSquare()`.
+- `render::Projection`: hexagon scales, `cellsToCanvas` / `canvasToCells`
+  (now used for trixels too).
+- Editor: hexagon grid and hexagon hover outline. Tools use `hex::lineCells`.
+  New Sprite offers Pixel / Trixel / Hexel. `cell-shape=hexagon` parameter.
+- `.trixel` geometry `hexagon/hex-flat-v1`; the JSON export has `centerRule`,
+  vertex and trixel templates, and neighbours by column parity. New fixture
+  `hexels`. The existing golden fixtures are unchanged (format stable).
+- `trixel.js` supports hexels. `verify.cjs` gives 1627/1627. The hexel
+  fixture matches the C++ PNG pixel for pixel, and hexel meshes have 6
+  trixel faces.
+- UI check:
+  - created a 10×6 hexel sprite, saw the scalloped canvas edge, grid and hex
+    hover;
+  - a fast 3-jump drag gave 10 hexels in one edge-connected chain (checked
+    from the saved file with `trisprite-cli` and `trixel.js`).
+- `ctest`: 29/44 pass (the same 15 upstream failures).
+
 ## 2026-12-03 — M2.6 edge-connected strokes
 
 - `doc::trixel::lineCells()` walks the triangles crossed by the segment

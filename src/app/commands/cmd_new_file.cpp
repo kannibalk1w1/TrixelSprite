@@ -58,7 +58,7 @@ private:
   int m_height;     // 0 = not specified
   int m_format;     // -1 = not specified, else a PixelFormat
   int m_background; // -1 = not specified, else 0=mask, 1=white, 2=black
-  int m_cellShape;  // -1 = not specified, else 0=square, 1=triangle
+  int m_cellShape;  // -1 = not specified, else 0=square, 1=triangle, 2=hexagon
 };
 
 static int _sprite_counter = 0;
@@ -108,6 +108,8 @@ void NewFileCommand::onLoadParams(const Params& params)
     m_cellShape = 0;
   else if (cellShape == "triangle")
     m_cellShape = 1;
+  else if (cellShape == "hexagon")
+    m_cellShape = 2;
   else
     m_cellShape = -1;
 }
@@ -119,7 +121,7 @@ std::vector<CommandParamInfo> NewFileCommand::onDescribeParams() const
     {"height", "Sprite height in pixels. With width, creates the sprite without the dialog.", false, ""},
     {"color-mode", "Pixel format: rgb, indexed or grayscale. Uses the New File preference when empty.", false, ""},
     {"background", "Background color: transparent, white or black. Uses the New File preference when empty.", false, ""},
-    {"cell-shape", "Cell shape: square (pixel sprite) or triangle (trixel sprite). Uses the New File preference when empty.", false, ""},
+    {"cell-shape", "Cell shape: square (pixel sprite), triangle (trixel sprite) or hexagon (hexel sprite). Uses the New File preference when empty.", false, ""},
   };
 }
 
@@ -139,7 +141,7 @@ void NewFileCommand::createSprite(Context* context, PixelFormat format, int w, i
   ASSERT(w > 0 && h > 0);
 
   std::unique_ptr<Sprite> sprite(Sprite::createBasicSprite(format, w, h, ncolors));
-  sprite->setCellShape(cellShape == 1 ? doc::CellShape::Triangle: doc::CellShape::Square);
+  sprite->setCellShape(doc::is_valid_cell_shape(cellShape) ? doc::CellShape(cellShape): doc::CellShape::Square);
 
   if (sprite->pixelFormat() != IMAGE_GRAYSCALE)
     get_default_palette()->copyColorsTo(*sprite->palette(frame_t(0)));
@@ -204,7 +206,7 @@ void NewFileCommand::onExecute(Context* context)
 
     createSprite(context, format,
                  MID(1, m_width, 65535), MID(1, m_height, 65535), MID(0, bg, 2),
-                 MID(0, cellShape, 1));
+                 MID(0, cellShape, 2));
     return;
   }
 
@@ -223,7 +225,7 @@ void NewFileCommand::onExecute(Context* context)
   int h = pref.newFile.height();
   int bg = pref.newFile.backgroundColor();
   bg = MID(0, bg, 2);
-  int cellShape = MID(0, pref.newFile.cellShape(), 1);
+  int cellShape = MID(0, pref.newFile.cellShape(), 2);
 
   // If the clipboard contains an image, we can show the size of the
   // clipboard as default image size.
@@ -245,7 +247,7 @@ void NewFileCommand::onExecute(Context* context)
   // Select cell shape. Sizes of trixel sprites are in cells.
   window.cellShape()->setSelectedItem(cellShape);
   auto updateUnits = [&window]{
-    const char* units = (window.cellShape()->selectedItem() == 1 ? " cells": "px");
+    const char* units = (window.cellShape()->selectedItem() == 0 ? "px": " cells");
     window.width()->setSuffix(units);
     window.height()->setSuffix(units);
     window.width()->invalidate();
@@ -263,7 +265,7 @@ void NewFileCommand::onExecute(Context* context)
     w = window.width()->textInt();
     h = window.height()->textInt();
     bg = window.bgColor()->selectedItem();
-    cellShape = MID(0, window.cellShape()->selectedItem(), 1);
+    cellShape = MID(0, window.cellShape()->selectedItem(), 2);
 
     static_assert(IMAGE_RGB == 0, "RGB pixel format should be 0");
     static_assert(IMAGE_INDEXED == 2, "Indexed pixel format should be 2");

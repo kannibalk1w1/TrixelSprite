@@ -23,6 +23,7 @@
       throw new Error('Unsupported export version ' + doc.formatVersion);
     const g = doc.geometry;
     if (!(g.cellShape === 'triangle' && g.lattice === 'rows-v1') &&
+        !(g.cellShape === 'hexagon' && g.lattice === 'hex-flat-v1') &&
         !(g.cellShape === 'square' && g.lattice === 'square'))
       throw new Error('Unsupported geometry ' + g.cellShape + '/' + g.lattice);
 
@@ -64,11 +65,35 @@
     return model.shape === 'triangle' && ((x + y) & 1) === 0;
   }
 
+  // Centre lattice vertex of a hexel (the "centerRule" in the export).
+  function hexCenter(x, y) {
+    return [3 * x + 2, 2 * y + (x & 1) + 1];
+  }
+
   // Lattice vertices of a cell, from the templates in the export.
   function cellVertices(model, x, y) {
     const v = model.doc.geometry.vertices;
+    if (model.shape === 'hexagon') {
+      const [ci, cj] = hexCenter(x, y);
+      return v.hexagon.map(([i, j]) => [ci + i, cj + j]);
+    }
     const t = model.shape === 'square' ? v.square : (isUp(model, x, y) ? v.up : v.down);
     return t.map(([i, j]) => [x + i, y + j]);
+  }
+
+  // Trixel triangles that make up a cell, as lattice vertex triples.
+  function cellTriangles(model, x, y) {
+    if (model.shape === 'hexagon') {
+      const [ci, cj] = hexCenter(x, y);
+      const UP = [[1, 0], [2, 1], [0, 1]], DOWN = [[0, 0], [2, 0], [1, 1]];
+      return model.doc.geometry.trixels.hexagon.map(([dx, dy]) => {
+        const tx = ci + dx, ty = cj + dy;
+        const t = ((tx + ty) & 1) === 0 ? UP : DOWN;
+        return t.map(([i, j]) => [tx + i, ty + j]);
+      });
+    }
+    const v = cellVertices(model, x, y);
+    return v.length === 4 ? [[v[0], v[1], v[2]], [v[0], v[2], v[3]]] : [v];
   }
 
   function vertexToWorld(model, i, j) {
@@ -77,14 +102,21 @@
 
   function neighbors(model, x, y) {
     const n = model.doc.geometry.neighbors;
-    const t = model.shape === 'square' ? n.square : (isUp(model, x, y) ? n.up : n.down);
+    const t = model.shape === 'square' ? n.square :
+              model.shape === 'hexagon' ? ((x & 1) ? n.oddColumn : n.evenColumn) :
+              (isUp(model, x, y) ? n.up : n.down);
     return t.map(([dx, dy]) => [x + dx, y + dy]);
   }
 
   // Cell under a world point (same rule as the editor and the C++ renderer).
   function cellAt(model, wx, wy) {
     if (model.shape === 'square') return [Math.floor(wx), Math.floor(wy)];
-    const rowf = wy / model.rowHeight;
+    const t = trixelAt(model.rowHeight, wx, wy);
+    return model.shape === 'hexagon' ? hexOfTrixel(t[0], t[1]) : t;
+  }
+
+  function trixelAt(rowHeight, wx, wy) {
+    const rowf = wy / rowHeight;
     const row = Math.floor(rowf);
     const fy = rowf - row;
     const k = Math.floor(wx);
@@ -94,9 +126,26 @@
     return [inK ? k : k - 1, row];
   }
 
+  // The hexel that contains a trixel: exactly one trixel vertex is a
+  // hexel centre (3q+2, 2r+(q&1)+1).
+  function hexOfTrixel(x, y) {
+    const v = ((x + y) & 1) === 0 ? [[x + 1, y], [x + 2, y + 1], [x, y + 1]]
+                                  : [[x, y], [x + 2, y], [x + 1, y + 1]];
+    for (const [i, j] of v) {
+      if ((((i - 2) % 3) + 3) % 3 !== 0) continue;
+      const q = Math.floor((i - 2) / 3);
+      const rr = j - 1 - (q & 1);
+      if ((rr & 1) === 0) return [q, rr / 2];
+    }
+    throw new Error('no hexel for trixel ' + x + ',' + y);
+  }
+
   function canvasSize(model, scale) {
     if (model.shape === 'square')
       return [model.width * scale, model.height * scale];
+    if (model.shape === 'hexagon')
+      return [Math.floor((3 * model.width + 1) * scale),
+              Math.floor(((2 * model.height + (model.width > 1 ? 1 : 0)) * model.rowHeight) * scale)];
     return [(model.width + 1) * scale, Math.floor(model.height * (scale * model.rowHeight))];
   }
 
@@ -186,12 +235,9 @@
     const vertexIndex = new Map();
     for (const [key, c] of composed) {
       const [x, y] = key.split(',').map(Number);
-      let verts = cellVertices(model, x, y);
-      // Squares become two triangles.
-      const tris = verts.length === 4 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]];
-      for (const tri of tris) {
-        for (const k of tri) {
-          const [i, j] = verts[k];
+      // Squares become two triangles, hexels their six trixels.
+      for (const tri of cellTriangles(model, x, y)) {
+        for (const [i, j] of tri) {
           if (shared) {
             const vk = i + ',' + j;
             if (!vertexIndex.has(vk)) {
@@ -237,7 +283,7 @@
   }
 
   const api = {
-    load, isUp, cellVertices, vertexToWorld, neighbors, cellAt, canvasSize,
+    load, isUp, cellVertices, cellTriangles, vertexToWorld, neighbors, cellAt, canvasSize,
     compose, rasterize, buildMesh, meshToObj, setCell, colorOf, mulUn8,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

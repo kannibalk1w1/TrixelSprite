@@ -57,7 +57,7 @@ Order matters. Each item is a separate commit.
    pixel-perfect tools (TRIXEL_GEOMETRY.md §7). Verified on fast strokes in
    the UI, with connectivity checked from the saved file.
 7. ✅ New Sprite dialog shows "cells" instead of "px" for trixel sprites.
-8. **Hexel sprites** (added 2026-12-03 at the project owner's request):
+8. ✅ **Hexel sprites** (added 2026-12-03 at the project owner's request):
    - `CellShape::Hexagon` with a `doc::hex` geometry module and tests: hit
      test, 6 neighbours, vertices, canvas size;
    - projection, rasteriser, grid and hover support;
@@ -66,6 +66,9 @@ Order matters. Each item is a separate commit.
    Decision: **flat-top hexagons**, sized so that each hexagon is exactly the 6
    trixels around a lattice vertex of the `rows-v1` triangle lattice. Hexel
    art then converts losslessly to trixel art (one hex → 6 trixels).
+   Done: geometry with 9 tests, editor, grid, hover, strokes, `.trixel`, JSON,
+   PNG, fixture, and the reference decoder. Verified in the UI.
+   Follow-up: a "Convert Hexel → Trixel Sprite" command.
 
 ## M3 — Layers and animation ⬜
 

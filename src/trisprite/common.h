@@ -31,6 +31,7 @@ namespace trisprite {
     switch (s) {
       case doc::CellShape::Square: return "square";
       case doc::CellShape::Triangle: return "triangle";
+      case doc::CellShape::Hexagon: return "hexagon";
     }
     return nullptr;
   }
@@ -39,6 +40,7 @@ namespace trisprite {
     switch (s) {
       case doc::CellShape::Square: return "square";
       case doc::CellShape::Triangle: return "rows-v1";
+      case doc::CellShape::Hexagon: return "hex-flat-v1";
     }
     return nullptr;
   }

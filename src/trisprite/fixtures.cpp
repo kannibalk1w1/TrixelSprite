@@ -200,6 +200,15 @@ std::vector<Fixture> make_fixtures()
     list.push_back({ "indexed", "Indexed colour mode, palette indices 1-6", std::move(s) });
   }
   {
+    auto s = blank(7, 4, CellShape::Hexagon);
+    Image* img = firstImage(s.get());
+    for (int r=0; r<4; ++r)
+      for (int q=0; q<7; ++q)
+        if (q == 0 || r == 0 || q == 6 || r == 3 || (q + r) % 3 == 0)
+          put_pixel(img, q, r, rgba(40 + q*30, 220 - r*50, 120 + ((q+r)&1)*100, 255));
+    list.push_back({ "hexels", "Hexel sprite 7x4: border, diagonal stripes, odd columns lower", std::move(s) });
+  }
+  {
     auto s = blank(4, 4, CellShape::Square);
     Image* img = firstImage(s.get());
     put_pixel(img, 0, 0, red);

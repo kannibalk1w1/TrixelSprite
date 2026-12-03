@@ -68,7 +68,7 @@ function samePixels(a, b) {
 }
 
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
-check(files.length >= 10, 'expected at least 10 fixtures in ' + dir);
+check(files.length >= 12, 'expected at least 10 fixtures in ' + dir);
 
 for (const f of files) {
   const name = f.replace(/\.json$/, '');
@@ -102,7 +102,7 @@ for (const f of files) {
 
   // 3. Geometry built straight from cell data.
   const mesh = T.buildMesh(model, 0);
-  const perCell = model.shape === 'square' ? 2 : 1;
+  const perCell = { square: 2, triangle: 1, hexagon: 6 }[model.shape];
   check(mesh.indices.length / 3 === composed.size * perCell, name + ': one face per trixel');
   const edge = model.doc.geometry.edgeLength;
   for (let fi = 0; fi < mesh.indices.length; fi += 3) {

@@ -17,7 +17,8 @@ namespace doc {
 
 namespace render {
 
-  // Draws triangle cells as zoomed canvas pixels.
+  // Draws cells of any shape (triangles, hexagons, squares) as zoomed
+  // canvas pixels.
   //
   // dst:          IMAGE_RGB output. Pixel (0,0) is canvas pixel canvasOrigin.
   // cells:        IMAGE_RGB image with one composited color per cell.

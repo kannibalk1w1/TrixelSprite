@@ -233,10 +233,12 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context,
 
   // A format without trixel support would save the cells as square
   // pixels and the file would show wrong artwork when opened again.
-  if (fop->m_document->sprite()->isTrixel() &&
+  if (!fop->m_document->sprite()->isSquare() &&
       !fop->m_format->support(FILE_SUPPORT_TRIXEL)) {
-    fop->setError("Trixel sprites can't be saved as \"%s\" files yet.\n"
-                  "The triangle cell shape would be lost.\n", extension.c_str());
+    fop->setError("%s sprites can't be saved as \"%s\" files yet.\n"
+                  "The cell shape would be lost.\n",
+                  fop->m_document->sprite()->isHexel() ? "Hexel": "Trixel",
+                  extension.c_str());
     return fop.release();
   }
 

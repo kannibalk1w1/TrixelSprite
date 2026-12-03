@@ -102,6 +102,8 @@ CellShape cellShapeFromNames(const std::string& shape, const std::string& lattic
     return CellShape::Square;
   if (shape == "triangle" && lattice == "rows-v1")
     return CellShape::Triangle;
+  if (shape == "hexagon" && lattice == "hex-flat-v1")
+    return CellShape::Hexagon;
   // Never fall back to square cells: the artwork would be wrong.
   fail("Unsupported cell geometry \"" + shape + "\" / \"" + lattice + "\"");
 }

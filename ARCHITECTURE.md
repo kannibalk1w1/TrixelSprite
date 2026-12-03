@@ -22,6 +22,7 @@ developer or coding agent can continue without repeating the investigation.
 | D7 | Never write a trixel sprite to a format that cannot store the cell shape. Saving is refused with an error (`FILE_SUPPORT_TRIXEL`). | Implemented (M1) |
 | D8 | The native editable format is a new versioned `.trixel` container (ZIP + JSON manifest + binary cell arrays), not an `.ase` variant (see FILE_FORMAT.md). | Implemented (M2) |
 | D9 | Native I/O and exports live in a UI-free library (`trisprite-lib`) with a CLI, so pipelines and importers can use them headless. | Implemented (M2) |
+| D11 | Hexels are a third cell shape that reuses the trixel lattice. Each hexagon is the 6 trixels around a vertex, and the hexel hit test goes through the trixel hit test. Storage is an odd-q offset buffer. All non-square code paths test `!isSquare()`, not `isTrixel()`. | Implemented (M2) |
 | D10 | A second, independent implementation (`tools/trixel-viewer/trixel.js`) must reproduce the C++ output from the JSON export alone. It is checked in `ctest`. | Implemented (M2) |
 
 ## 2. Separation of concerns

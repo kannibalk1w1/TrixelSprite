@@ -1,6 +1,7 @@
 # Trixel Geometry Specification
 
-Version 1 (lattice convention `rows-v1`). Implemented in
+Version 1. Lattice conventions: `rows-v1` (trixels, §1–7) and `hex-flat-v1`
+(hexels, §8). Implemented in
 `src/doc/trixel_geometry.{h,cpp}` and tested in
 `src/doc/trixel_geometry_tests.cpp`.
 
@@ -180,3 +181,34 @@ Tool points are relative to the cel origin. The walk is done in sprite
 coordinates, so orientation stays correct for cels at odd offsets. The
 pixel-perfect corner pruning is disabled for trixels, because removing a cell
 would break the edge connection.
+
+## 8. Hexels (`hex-flat-v1`)
+
+Implemented in `src/doc/hex_geometry.{h,cpp}` and tested in
+`src/doc/hex_geometry_tests.cpp`.
+
+Hexels are flat-top hexagons built on the same lattice as trixels. **Each
+hexel is exactly the 6 trixels around one lattice vertex**, so hexel art
+converts to trixel art without loss (one hexel becomes 6 trixels of its
+colour).
+
+- Storage: cell `(q, r)` is buffer entry `(q, r)`. `q` is the column and `r`
+  the row, in "odd-q" offset layout: odd columns are half a hexagon lower.
+- Centre: lattice vertex `C(q, r) = (3q + 2, 2r + (q & 1) + 1)`. It always
+  has `i + j` odd.
+- Corners, clockwise on screen from the left: `C + (−2,0), (−1,−1), (1,−1),
+  (2,0), (1,1), (−1,1)`. The edge length is 2, the same as a trixel.
+- Trixels of a hexel: `C + (−2,−1), (−1,−1), (0,−1), (−2,0), (−1,0), (0,0)`
+  (cell coordinates of the trixel lattice).
+- Hit test: find the trixel under the point (§4), then take the hexel that
+  contains it. Exactly one vertex of every trixel is a hexel centre. This
+  reuses the trixel edge rules, so there are no new floating-point cases.
+- Neighbours: 6, computed with cube coordinates
+  `x = q, z = r − (q − (q&1))/2, y = −x − z`. Neighbours share exactly one
+  edge.
+- Canvas: `W × H` hexels span `(3W + 1) × (2H + [W > 1])·√3` world units.
+- Lines: cube-coordinate interpolation with a tiny offset against ties.
+  Consecutive hexels share an edge (tested on 20,000 random pairs).
+- Offsets: moving hexel data by an odd `dq` changes which columns are
+  shifted. `NewSpriteFromSelection` pads one column when the selection
+  starts in an odd column.

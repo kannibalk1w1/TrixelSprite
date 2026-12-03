@@ -272,7 +272,7 @@ public:
       // We ignore a pixel that is between other two pixels in the
       // corner of a L-like shape. Trixel lines are kept whole, because
       // removing a cell would break the edge connection.
-      if (!isTrixel(loop) && c > 0 && c+1 < m_pts.size()
+      if (!hasLatticeCells(loop) && c > 0 && c+1 < m_pts.size()
         && (m_pts[c-1].x == m_pts[c].x || m_pts[c-1].y == m_pts[c].y)
         && (m_pts[c+1].x == m_pts[c].x || m_pts[c+1].y == m_pts[c].y)
         && m_pts[c-1].x != m_pts[c+1].x

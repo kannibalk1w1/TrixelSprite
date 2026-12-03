@@ -67,6 +67,8 @@ namespace doc {
     CellShape cellShape() const { return m_cellShape; }
     void setCellShape(CellShape shape) { m_cellShape = shape; }
     bool isTrixel() const { return m_cellShape == CellShape::Triangle; }
+    bool isHexel() const { return m_cellShape == CellShape::Hexagon; }
+    bool isSquare() const { return m_cellShape == CellShape::Square; }
 
     gfx::Rect bounds() const { return gfx::Rect(0, 0, m_width, m_height); }
     int width() const { return m_width; }

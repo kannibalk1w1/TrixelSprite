@@ -44,7 +44,7 @@ namespace app {
       // line; other sprites get algo_line_float().
       static void forEachLineCell(ToolLoop* loop, int x1, int y1, int x2, int y2,
                                   const std::function<void(int, int, float)>& f);
-      static bool isTrixel(ToolLoop* loop);
+      static bool hasLatticeCells(ToolLoop* loop);
     };
 
   } // namespace tools
