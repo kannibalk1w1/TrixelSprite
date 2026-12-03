@@ -789,8 +789,21 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     if (!cliprc.isEmpty()) {
       IntersectClip clip(g, cliprc);
 
+      // Trixel/hexel sprites: the lattice grid. Both View > Show > Grid
+      // and Pixel Grid turn it on. No fade with zoom; it is shown when a
+      // triangle is at least 4 pixels wide.
+      if (!m_sprite->isSquare()) {
+        const bool showGrid = m_docPref.show.grid();
+        if ((showGrid || m_docPref.show.pixelGrid()) &&
+            m_globPref.show.showExtras() && m_zoom.scale() >= 2.0) {
+          if (showGrid)
+            drawTrixelGrid(g, enclosingRect, m_docPref.grid.color(), m_docPref.grid.opacity());
+          else
+            drawTrixelGrid(g, enclosingRect, m_docPref.pixelGrid.color(), m_docPref.pixelGrid.opacity());
+        }
+      }
       // Draw the pixel grid
-      if ((m_zoom.scale() > 2.0) && (m_docPref.show.pixelGrid() && m_globPref.show.showExtras())) {
+      else if ((m_zoom.scale() > 2.0) && (m_docPref.show.pixelGrid() && m_globPref.show.showExtras())) {
         int alpha = m_docPref.pixelGrid.opacity();
 
         if (m_docPref.pixelGrid.autoOpacity()) {
@@ -798,11 +811,8 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
           alpha = MID(0, alpha, 255);
         }
 
-        if (!m_sprite->isSquare())
-          drawTrixelGrid(g, enclosingRect, m_docPref.pixelGrid.color(), alpha);
-        else
-          drawGrid(g, enclosingRect, Rect(0, 0, 1, 1),
-            m_docPref.pixelGrid.color(), alpha);
+        drawGrid(g, enclosingRect, Rect(0, 0, 1, 1),
+          m_docPref.pixelGrid.color(), alpha);
       }
 
       // Draw the grid (the rectangular grid is not supported for trixel sprites yet)
@@ -987,9 +997,23 @@ void Editor::drawSpriteClipped(const gfx::Region& updateRegion)
   GraphicsPtr editorGraphics = getGraphics(clientBounds());
 
   for (const Rect& updateRect : updateRegion) {
+    // Only the screen area of this update rectangle can change. Clip the
+    // editor graphics to it, so the editor background, borders and grid
+    // are not repainted over the whole editor for every rectangle.
+    // This is exactly the area drawSpriteUnclippedRect() repaints first,
+    // so grid lines drawn on top are blended only once. Below 100% zoom
+    // that function enlarges its area, so the clip grows with it.
+    gfx::Rect area = editorToScreen(updateRect);
+    if (m_zoom.scale() < 1.0)
+      area.enlarge(int(std::ceil(1.0 / m_zoom.scale())) + 1);
+
     for (const Rect& screenRect : screenRegion) {
       IntersectClip clip(&screenGraphics, screenRect);
-      if (clip)
+      if (!clip)
+        continue;
+      IntersectClip editorClip(editorGraphics.get(),
+                               area.createIntersection(screenRect).offset(-bounds().origin()));
+      if (editorClip)
         drawSpriteUnclippedRect(editorGraphics.get(), updateRect);
     }
   }

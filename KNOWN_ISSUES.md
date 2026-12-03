@@ -25,6 +25,10 @@ Everything below applies to hexel sprites too, unless it says "trixel
 only". In addition, for hexels:
 - There is no command yet to convert a hexel sprite to a trixel sprite. The
   geometry (`hex::trixelsOfHex`) and the JSON `trixels` template are ready.
+- After heavy drawing with the grid on, a few grid-line pixels at the
+  canvas edge (one short segment, about 20 pixels) can be shaded slightly
+  differently from a full repaint. Cell colours always match. The next
+  full repaint (scroll or zoom) makes them consistent.
 - At low zoom (triangles a few pixels wide) the rasteriser does about 3 exact
   cell lookups per triangle per pixel row; a large full-view repaint still
   costs about 2 ms.
@@ -68,7 +72,9 @@ Editing:
 - The scripting API can still set cel positions that are not lattice
   translations.
 - Import Sprite Sheet into a trixel/hexel sprite reads image pixels as cells.
-- The custom (rectangular) grid and tiled mode are disabled for trixel sprites.
+- Tiled mode is disabled for trixel/hexel sprites. View › Show › Grid and
+  Pixel Grid both show the lattice grid (the rectangular custom grid is not
+  used for these sprites).
 - The pre-render decorator uses square-pixel coordinates.
 - Symmetry on trixel/hexel sprites:
   - the centre snaps to the nearest valid lattice vertex (or hexel centre);
@@ -80,8 +86,6 @@ Editing:
   not use LibreSprite's sub-pixel centring logic.
 
 UI:
-- The menu item is still called "Pixel Grid"; for trixel sprites it toggles
-  the triangle grid.
 - The checkerboard background is computed in cell space, so tiles are
   N × N cells.
 - Only the horizontal-row lattice (`rows-v1`) is supported. There is no

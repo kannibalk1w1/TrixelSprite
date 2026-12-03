@@ -3,6 +3,46 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — Performance round 2 and grid toggle
+
+- Report: still lagging at 600% and higher with the grid off, and the grid
+  would not turn on.
+- End-to-end timing of `DrawingState::onMouseMove` (tool step plus the
+  synchronous repaint), 1910×1070 window, Line-tool drag:
+  - trixel 64×64 at 600%: 9.2 ms per move;
+  - **pixel 65×111 at 600% (same screen size): 10.1 ms per move**.
+  So this was not trixel-specific.
+- Cause (upstream LibreSprite): `Editor::drawSpriteClipped` clips the
+  screen graphics, but draws through an unclipped editor graphics object.
+  For each of the ~18–24 update rectangles per move, the whole editor
+  background around the canvas, the borders and the grid were repainted.
+  Timing per rectangle: sprite 0.03 ms, everything else 0.29 ms.
+- Fix: clip the editor graphics to the screen area of each update
+  rectangle. This is exactly the area that is repainted first; it grows
+  below 100% zoom, where the sprite area is enlarged. Result:
+  - trixel 9.2 → **1.1 ms** per move;
+  - pixel 10.1 → **0.55 ms** per move.
+- The tighter clipping exposed a bug: the tool dirty area was the box of the
+  stroke points (plus the square brush bounds). Trixel/hexel lines can leave
+  that box by a cell, and lattice brushes are wider, so some changed cells
+  were not repainted (visible as cut-off strokes when comparing incremental
+  and full repaints). `ToolLoopManager::calculateDirtyArea` now adds a
+  margin for trixel/hexel sprites.
+- Check, incremental vs full repaint after a fast freehand scribble with the
+  grid on, compared pixel by pixel in the editor viewport:
+  - pixel sprite: 0 differences;
+  - trixel and hexel: cell colours identical, plus one ~20-pixel grid-line
+    segment at the canvas edge (in KNOWN_ISSUES.md).
+- Grid toggle: on trixel/hexel sprites, View › Show › Grid (Shift+G) now
+  shows the lattice grid too. The lattice grid no longer fades with zoom:
+  Pixel Grid's auto-opacity made it about 28% at 600%, nearly invisible.
+- Test notes:
+  - several runs I labelled "trixel" had actually created hexel sprites
+    (the dialog kept the previous choice and the click did not register);
+    the final trixel run was verified with a dialog screenshot;
+  - ImageMagick AE counts are fuzzy, so I counted exact differences;
+  - differences in UI chrome (palette hover, the splitter) were excluded.
+
 ## 2026-12-03 — Performance: line-tool drag lag
 
 - Report from the project owner: lag while dragging the Line tool on a

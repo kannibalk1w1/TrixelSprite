@@ -21,6 +21,7 @@
 #include "app/tools/tool_loop.h"
 #include "doc/image.h"
 #include "doc/primitives.h"
+#include "doc/brush.h"
 #include "doc/sprite.h"
 #include "gfx/region.h"
 
@@ -244,7 +245,19 @@ void ToolLoopManager::calculateDirtyArea(const Strokes& strokes)
       strokeBounds.x+strokeBounds.w-1,
       strokeBounds.y+strokeBounds.h-1, r2);
 
-    m_dirtyArea.createUnion(m_dirtyArea, Region(r1.createUnion(r2)));
+    Rect r = r1.createUnion(r2);
+
+    // Trixel/hexel lines follow the real segment and can leave the box of
+    // their end points by one cell, and lattice brushes are wider than
+    // the square brush bounds. Add a margin so all changed cells are
+    // repainted.
+    if (m_toolLoop->sprite() && !m_toolLoop->sprite()->isSquare()) {
+      const int size = (m_toolLoop->getBrush() ? m_toolLoop->getBrush()->size(): 1);
+      const int mx = 2*size + 1, my = size + 1;
+      r = Rect(r.x - mx, r.y - my, r.w + 2*mx, r.h + 2*my);
+    }
+
+    m_dirtyArea.createUnion(m_dirtyArea, Region(r));
   }
 
   // Merge new dirty area with the previous one (for tools like line
