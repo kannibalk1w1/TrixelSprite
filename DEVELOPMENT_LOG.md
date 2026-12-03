@@ -3,6 +3,28 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — Cause of the remaining lag: 1000 Hz mouse input
+
+- The owner's timing log (Wayland, OpenGL renderer, 2560×1540 window,
+  trixel 32×32 at 100–3200%) showed:
+  - about 1000 mouse moves per second (a 1000 Hz mouse);
+  - each move took 0.5 ms (zoomed out) to 1.05 ms (800%+) to handle,
+    with each move doing its own synchronous repaint;
+  - so at high zoom, handling took more than one second per second of
+    input. Events piled up: input age at the UI grew from 7 ms to 215 ms.
+    Zoomed out there was no lag, which matches the owner's observation.
+  - Rasterising and the screen flip were small (0.005 ms per rect and
+    about 1.1 ms per frame).
+- Fix (`ui/manager.cpp`): consecutive mouse moves in one batch of window
+  events become one move to the last position. Other events (buttons,
+  keys, wheel) flush the pending move first, so order and click positions
+  stay exact. Freehand strokes stay continuous because tools join
+  consecutive points.
+- Xvfb check: line drag handled 64 moves and merged 237; panning handled
+  49 and merged 181; input age at the UI was about 0 ms. A fast pencil
+  scribble drew without gaps.
+- This affects pixel sprites too (upstream behaviour).
+
 ## 2026-12-03 — Optional timing log (`TRISPRITE_PROFILE`)
 
 - Requested by the project owner, to measure lag on their own machine.

@@ -105,6 +105,7 @@ step: sample count, average, maximum and total.
 | Entry | Meaning |
 |-------|---------|
 | `input-age-at-poll` / `input-age-at-ui` | Age of a mouse event when SDL hands it over / when the UI handles it. Values that keep growing mean input is piling up. |
+| `mouse-moves-merged` | Mouse moves merged into a later move in the same batch (high-rate mice). |
 | `editor-mouse-move` | Handling one mouse move in the editor (tools, synchronous repaint, cursor). |
 | `editor-incremental-paint`, `incremental-rects`, `incremental-area-px` | Repaints of changed areas while drawing. |
 | `editor-paint` | Full widget repaints (scrolling, zooming, exposing). |

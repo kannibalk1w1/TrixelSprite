@@ -285,6 +285,26 @@ void Manager::generateMessagesFromSheEvents()
 {
   she::Event lastMouseMoveEvent;
 
+  // Consecutive mouse moves in one batch become one move to the last
+  // position. A 1000 Hz mouse sends a move each millisecond. If each move
+  // takes about 1 ms to process, input piles up and the editor lags.
+  she::Event pendingMove;
+  auto flushPendingMove = [&] {
+    if (pendingMove.type() != she::Event::MouseMove)
+      return;
+    if (pendingMove.timestamp() > 0)
+      base::profiler::time("input-age-at-ui", base::profiler::now_ms() - pendingMove.timestamp());
+    _internal_set_mouse_position(pendingMove.position());
+    handleMouseMove(
+      pendingMove.position(),
+      m_mouseButtons,
+      pendingMove.modifiers(),
+      pendingMove.pointerType(),
+      pendingMove.pressure());
+    lastMouseMoveEvent = pendingMove;
+    pendingMove = she::Event();
+  };
+
   // Events from "she" layer.
   she::Event sheEvent;
   for (;;) {
@@ -294,6 +314,15 @@ void Manager::generateMessagesFromSheEvents()
     m_eventQueue->getEvent(sheEvent, canWait);
     if (sheEvent.type() == she::Event::None)
       break;
+
+    if (sheEvent.type() == she::Event::MouseMove) {
+      if (pendingMove.type() == she::Event::MouseMove)
+        base::profiler::value("mouse-moves-merged", 1);
+      pendingMove = sheEvent;
+      continue;
+    }
+    // Other events keep their order relative to the moves.
+    flushPendingMove();
 
     switch (sheEvent.type()) {
 
@@ -349,20 +378,6 @@ void Manager::generateMessagesFromSheEvents()
         // To avoid calling kSetCursorMessage when the mouse leaves
         // the window.
         lastMouseMoveEvent = she::Event();
-        break;
-      }
-
-      case she::Event::MouseMove: {
-        if (sheEvent.timestamp() > 0)
-          base::profiler::time("input-age-at-ui", base::profiler::now_ms() - sheEvent.timestamp());
-        _internal_set_mouse_position(sheEvent.position());
-        handleMouseMove(
-          sheEvent.position(),
-          m_mouseButtons,
-          sheEvent.modifiers(),
-          sheEvent.pointerType(),
-          sheEvent.pressure());
-        lastMouseMoveEvent = sheEvent;
         break;
       }
 
@@ -429,6 +444,7 @@ void Manager::generateMessagesFromSheEvents()
 
     }
   }
+  flushPendingMove();
 
   // Generate just one kSetCursorMessage for the last mouse position
   if (lastMouseMoveEvent.type() != she::Event::None) {
