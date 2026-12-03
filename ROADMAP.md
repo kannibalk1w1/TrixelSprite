@@ -49,8 +49,10 @@ Order matters. Each item is a separate commit.
 4. ✅ Standalone reference renderer (`tools/trixel-viewer/`). It matches the
    C++ renderer pixel for pixel, builds meshes and OBJ, edits single trixels,
    and is part of `ctest`.
-5. 🟡 PNG export through `rasterize_trixels` at a chosen scale. Done in the
-   library and CLI. Editor menu commands are still to do.
+5. ✅ PNG export through `rasterize_trixels` at a chosen scale: library, CLI,
+   and File › Export Rendered PNG… / Export Cell Data (JSON)… (commands
+   `ExportTrixelPng`, `ExportTrixelJson`). The editor output is identical to
+   the CLI output.
 6. Edge-connected stroke traversal for freehand and line tools
    (TRIXEL_GEOMETRY.md §7).
 7. New Sprite dialog: show "cells" instead of "px" for trixel sprites.

@@ -3,6 +3,20 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M2.5 export commands in the editor
+
+- `app/commands/cmd_export_trixel.cpp` adds two commands:
+  - `ExportTrixelPng`: options dialog `data/widgets/export_trixel_png.xml`
+    with the scale and a live output size;
+  - `ExportTrixelJson`.
+  Both are in the File menu and both call `trisprite-lib`.
+- Verified in the UI:
+  - opened `test.trixel`; the dialog showed 272×221 at scale 16 and
+    510×415 at scale 30;
+  - the PNG was exported, and it is byte-identical to
+    `trisprite-cli export-png --scale 30`;
+  - the JSON export via the menu is byte-identical to the CLI output.
+
 ## 2026-12-03 — M2.3–M2.5 exports, fixtures and reference renderer
 
 - `trisprite-lib` gained:

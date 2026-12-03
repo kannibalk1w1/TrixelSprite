@@ -1,0 +1,22 @@
+<!-- TriSprite -->
+<!-- Copyright (C) 2026 TriSprite contributors -->
+<gui>
+  <window text="Export Rendered PNG" id="export_trixel_png">
+    <box vertical="true">
+      <grid columns="2">
+        <label text="Scale:" />
+        <entry id="scale" maxsize="4" cell_align="horizontal" suffix="px" tooltip="Pixels per half triangle edge (trixel sprites) or per pixel (pixel sprites)" />
+        <label text="Size:" />
+        <label id="result_size" text="" />
+      </grid>
+      <label text="Exports the current frame with a transparent background." />
+      <box horizontal="true">
+        <box horizontal="true" expansive="true" />
+        <box horizontal="true" homogeneous="true">
+          <button text="&amp;OK" closewindow="true" id="ok_button" magnet="true" width="60" />
+          <button text="&amp;Cancel" closewindow="true" />
+        </box>
+      </box>
+    </box>
+  </window>
+</gui>

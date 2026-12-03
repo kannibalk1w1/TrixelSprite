@@ -4,7 +4,7 @@
 |--------|--------|
 | `.trixel` native project format, version 1 (§2–3) | **Implemented** (M2): `src/trisprite/native_format.*`, `app/file/trixel_format.cpp` |
 | JSON cell export (§4) | **Implemented** (M2): `src/trisprite/cells_json.*` |
-| Raster export (§5) | **Implemented** in the library and CLI (M2); editor menu pending |
+| Raster export (§5) | **Implemented** (M2): library, CLI, File › Export Rendered PNG… |
 
 ## 1. Saving rules
 

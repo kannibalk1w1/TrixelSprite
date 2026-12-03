@@ -24,8 +24,10 @@ Saving and data:
 - Crash recovery keeps the cell shape for the normal "Open" action. The
   fallback "raw images" recovery modes (`read_document_with_raw_images`)
   still create square-pixel sprites.
-- Export (PNG, sprite sheet, GIF) is blocked by the same save guard.
-  Rasterised export is M2.
+- Rendered PNG and cell JSON export are available (File › Export Rendered
+  PNG… / Export Cell Data). They export the current frame only. Sprite sheet
+  and GIF export still go through the generic path and are blocked by the
+  save guard (M3).
 
 Editing:
 - Freehand and line strokes are interpolated in index space (Bresenham).

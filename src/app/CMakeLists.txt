@@ -199,6 +199,7 @@ add_library(app-lib
   commands/cmd_duplicate_view.cpp
   commands/cmd_exit.cpp
   commands/cmd_export_sprite_sheet.cpp
+  commands/cmd_export_trixel.cpp
   commands/cmd_eyedropper.cpp
   commands/cmd_flatten_layers.cpp
   commands/cmd_flip.cpp
