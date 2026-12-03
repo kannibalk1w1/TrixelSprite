@@ -9,6 +9,7 @@
 
 #include "gfx/point.h"
 
+#include <functional>
 #include <vector>
 
 namespace app {
@@ -37,6 +38,13 @@ namespace app {
       static void doPointshapePoint(int x, int y, float pressure, ToolLoop* loop);
       static void doPointshapeHline(int x1, int y, int x2, float pressure, ToolLoop* loop);
       static void doPointshapeLine(int x1, int y1, int x2, int y2, float pressure, ToolLoop* loop);
+
+      // Calls f(x, y, t) for each cell of a line from (x1,y1) to (x2,y2),
+      // where t goes from 0 to 1. Trixel sprites get an edge-connected
+      // line; other sprites get algo_line_float().
+      static void forEachLineCell(ToolLoop* loop, int x1, int y1, int x2, int y2,
+                                  const std::function<void(int, int, float)>& f);
+      static bool isTrixel(ToolLoop* loop);
     };
 
   } // namespace tools

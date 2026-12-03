@@ -30,9 +30,9 @@ Saving and data:
   save guard (M3).
 
 Editing:
-- Freehand and line strokes are interpolated in index space (Bresenham).
-  Consecutive cells can touch only at a vertex. Edge-connected traversal is
-  M2.
+- Rectangle and ellipse tools still trace their outlines in index space.
+  The outline cells are edge-connected along rows, but the shapes are
+  rectangles and ellipses of cell indices, not lattice-aligned shapes.
 - Brushes larger than 1 cell are square/circle stamps in index space.
   Their outline cursor (`BRUSH_BOUNDARIES`) is drawn from cell bounding boxes,
   so it does not match the triangle shape exactly. The eraser defaults to an

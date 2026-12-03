@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace doc {
 namespace trixel {
@@ -89,6 +90,72 @@ gfx::Rect cellsTouchingRect(const gfx::RectF& world)
   int y1 = int(std::floor(world.y / kRowHeight));
   int y2 = int(std::ceil((world.y + world.h) / kRowHeight));
   return gfx::Rect(x1, y1, std::max(0, x2 - x1), std::max(0, y2 - y1));
+}
+
+std::vector<gfx::Point> lineCells(const gfx::Point& a, const gfx::Point& b)
+{
+  std::vector<gfx::Point> out;
+  out.push_back(a);
+  if (a == b)
+    return out;
+
+  const gfx::PointF p0 = cellCentroid(a);
+  const gfx::PointF p1 = cellCentroid(b);
+  const double dx = p1.x - p0.x;
+  const double dy = p1.y - p0.y;
+
+  // Each step crosses one edge. A safe upper bound on the steps.
+  const int maxSteps = 4 * (std::abs(b.x - a.x) + std::abs(b.y - a.y)) + 8;
+
+  gfx::Point cell = a;
+  double t = 0.0;
+  for (int step=0; step<maxSteps && cell != b; ++step) {
+    gfx::Point v[3], n[3];
+    cellVertices(cell, v);
+    // Neighbour across edge (v[k], v[k+1]); see cellVertices() order.
+    if (isUp(cell.x, cell.y)) {
+      n[0] = gfx::Point(cell.x+1, cell.y);   // apex - bottom-right
+      n[1] = gfx::Point(cell.x, cell.y+1);   // bottom
+      n[2] = gfx::Point(cell.x-1, cell.y);   // bottom-left - apex
+    }
+    else {
+      n[0] = gfx::Point(cell.x, cell.y-1);   // top
+      n[1] = gfx::Point(cell.x+1, cell.y);   // top-right - apex
+      n[2] = gfx::Point(cell.x-1, cell.y);   // apex - top-left
+    }
+
+    // The segment leaves the triangle through the edge it crosses first
+    // after the current position t.
+    int exitEdge = -1;
+    double exitT = 0.0;
+    for (int k=0; k<3; ++k) {
+      gfx::PointF ea = vertexToWorld(v[k]);
+      gfx::PointF eb = vertexToWorld(v[(k+1)%3]);
+      double ex = eb.x - ea.x, ey = eb.y - ea.y;
+      // side(P) = cross(e, P - ea) is >= 0 inside (clockwise on screen).
+      double s0 = ex*(p0.y-ea.y) - ey*(p0.x-ea.x);
+      double ds = ex*dy - ey*dx;
+      if (ds >= 0.0)
+        continue;                 // moving inwards or parallel to this edge
+      double tk = s0 / -ds;
+      if (tk < t - 1e-12)
+        continue;
+      if (exitEdge < 0 || tk < exitT - 1e-12) {
+        exitEdge = k;
+        exitT = tk;
+      }
+    }
+    if (exitEdge < 0)
+      break;                      // cannot happen for a non-empty segment
+    t = exitT;
+    cell = n[exitEdge];
+    out.push_back(cell);
+  }
+
+  // Safety net: always finish at b.
+  if (out.back() != b)
+    out.push_back(b);
+  return out;
 }
 
 } // namespace trixel

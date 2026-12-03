@@ -3,6 +3,27 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M2.6 edge-connected strokes
+
+- `doc::trixel::lineCells()` walks the triangles crossed by the segment
+  between two cell centroids. Three new geometry tests: 20,000 random pairs
+  are edge-connected with no repeats; every cell is near the segment; simple
+  cases.
+  - My first expectation, that vertex-only neighbours are 2 steps apart, was
+    wrong. Opposite triangles around a vertex are 3 steps apart. I fixed the
+    test.
+- `Intertwine::forEachLineCell()` sends trixel sprites to `lineCells`, in
+  sprite coordinates (the cel origin is added back). It is used by lines,
+  freehand, Bézier and pixel-perfect. Pixel-perfect pruning is off for
+  trixels.
+- UI check:
+  - drew a fast shallow freehand drag, a steep drag and a Line-tool line
+    with large jumps between mouse events, then saved;
+  - decoded the file in Python: yellow (drawn last, intact) is 1
+    edge-connected component. The red and blue breaks are exactly the cells
+    that later strokes painted over. All strokes together form 1 component
+    of 47 cells.
+
 ## 2026-12-03 — M2.5 export commands in the editor
 
 - `app/commands/cmd_export_trixel.cpp` adds two commands:

@@ -11,6 +11,7 @@
 #include "gfx/size.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace doc {
 
@@ -84,6 +85,13 @@ namespace doc {
     // Smallest cell rectangle that contains all cells which touch the
     // given world rectangle.
     gfx::Rect cellsTouchingRect(const gfx::RectF& world);
+
+    // Cells crossed by the straight segment from the centroid of a to the
+    // centroid of b, in order, including a and b. Every two consecutive
+    // cells share an edge. When the segment passes exactly through a
+    // vertex, the walk takes the first exit edge in vertex order, so the
+    // result is deterministic.
+    std::vector<gfx::Point> lineCells(const gfx::Point& a, const gfx::Point& b);
 
   } // namespace trixel
 

@@ -16,6 +16,10 @@
 #include "app/tools/symmetry.h"
 #include "app/tools/tool_loop.h"
 #include "doc/algo.h"
+#include "doc/sprite.h"
+#include "doc/trixel_geometry.h"
+
+#include <algorithm>
 
 namespace app {
 namespace tools {
@@ -53,7 +57,32 @@ void Intertwine::doPointshapeHline(int x1, int y, int x2, float pressure, ToolLo
 
 void Intertwine::doPointshapeLine(int x1, int y1, int x2, int y2, float pressure, ToolLoop* loop)
 {
-  algo_line(x1, y1, x2, y2, [&](auto x, auto y){doPointshapePoint(x, y, pressure, loop);});
+  forEachLineCell(loop, x1, y1, x2, y2, [&](int x, int y, float){
+    doPointshapePoint(x, y, pressure, loop);
+  });
+}
+
+bool Intertwine::isTrixel(ToolLoop* loop)
+{
+  return loop->sprite() && loop->sprite()->isTrixel();
+}
+
+void Intertwine::forEachLineCell(ToolLoop* loop, int x1, int y1, int x2, int y2,
+                                 const std::function<void(int, int, float)>& f)
+{
+  if (!isTrixel(loop)) {
+    algo_line_float(x1, y1, x2, y2, [&](int x, int y, float t){ f(x, y, t); });
+    return;
+  }
+
+  // Points are relative to the cel origin, but the triangle orientation
+  // depends on sprite coordinates.
+  const gfx::Point origin = loop->getCelOrigin();
+  std::vector<gfx::Point> cells = doc::trixel::lineCells(
+    gfx::Point(x1, y1) + origin, gfx::Point(x2, y2) + origin);
+  const float n = float(std::max<size_t>(1, cells.size()-1));
+  for (size_t i=0; i<cells.size(); ++i)
+    f(cells[i].x - origin.x, cells[i].y - origin.y, float(i) / n);
 }
 
 } // namespace tools

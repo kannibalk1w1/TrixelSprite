@@ -42,8 +42,7 @@ public:
         int y2 = stroke[c+1].y;
         auto p2 = stroke[c+1].pressure;
 
-        algo_line_float(x1, y1,
-                        x2, y2,
+        forEachLineCell(loop, x1, y1, x2, y2,
                         [&](int x, int y, float f){
                           doPointshapePoint(x, y, p1*(1-f) + p2*f, loop);
                         });
@@ -56,8 +55,7 @@ public:
       auto& last = stroke[stroke.size() - 1];
       auto p1 = first.pressure;
       auto p2 = last.pressure;
-      algo_line_float(first.x, first.y,
-                      last.x, last.y,
+      forEachLineCell(loop, first.x, first.y, last.x, last.y,
                       [&](int x, int y, float f){
                         doPointshapePoint(x, y, p1*(1-f) + p2*f, loop);
                       });
@@ -206,8 +204,8 @@ public:
         doPointshapePoint(stroke[c].x, stroke[c].y, stroke[c].pressure, loop);
       }
       else if (stroke.size()-c == 2) {
-        algo_line(stroke[c].x, stroke[c].y,
-                  stroke[c+1].x, stroke[c+1].y, [&](int x, int y){doPointshapePoint(x, y, stroke[c].pressure, loop);});
+        doPointshapeLine(stroke[c].x, stroke[c].y,
+                         stroke[c+1].x, stroke[c+1].y, stroke[c].pressure, loop);
       }
       else if (stroke.size()-c == 3) {
         algo_spline(stroke[c  ].x, stroke[c  ].y,
@@ -262,9 +260,8 @@ public:
       for (int c=0; c+1<stroke.size(); ++c) {
         auto& p1 = stroke[c];
         auto& p2 = stroke[c+1];
-        algo_line_float(
-          p1.x, p1.y,
-          p2.x, p2.y,
+        forEachLineCell(
+          loop, p1.x, p1.y, p2.x, p2.y,
           [&](int x, int y, float f){
             pixelPerfectLine(x, y, p1.pressure*(1-f) + p2.pressure*f, &m_pts);
           });
@@ -273,8 +270,9 @@ public:
 
     for (int c=0; c<m_pts.size(); ++c) {
       // We ignore a pixel that is between other two pixels in the
-      // corner of a L-like shape.
-      if (c > 0 && c+1 < m_pts.size()
+      // corner of a L-like shape. Trixel lines are kept whole, because
+      // removing a cell would break the edge connection.
+      if (!isTrixel(loop) && c > 0 && c+1 < m_pts.size()
         && (m_pts[c-1].x == m_pts[c].x || m_pts[c-1].y == m_pts[c].y)
         && (m_pts[c+1].x == m_pts[c].x || m_pts[c+1].y == m_pts[c].y)
         && m_pts[c-1].x != m_pts[c+1].x

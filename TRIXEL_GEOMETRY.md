@@ -151,11 +151,32 @@ even. Any operation that offsets cell data must do one of these:
 This affects cel offsets, trimming, cropping, paste position, moving
 selections and canvas-resize anchors. Audit items are in KNOWN_ISSUES.md.
 
-## 7. Stroke traversal (planned M2)
+## 7. Stroke traversal (`lineCells`)
 
-M1 interpolates freehand strokes with the existing index-space Bresenham.
-Consecutive cells are then edge- or vertex-connected; vertex-only steps are
-visually continuous but not edge-connected. M2 adds an edge-connected
-traversal: it walks the triangles crossed by the world-space segment between
-the two cell centroids and reuses `cellAt` for each crossing. This gives a
-deterministic "4-connected" trixel line.
+Freehand, line, curve and pixel-perfect tools join stroke points with
+`doc::trixel::lineCells(a, b)`. It is routed through
+`Intertwine::forEachLineCell`, which keeps `algo_line_float` for pixel
+sprites.
+
+The walk:
+1. Start in cell `a`. Follow the world segment from `centroid(a)` to
+   `centroid(b)`.
+2. In the current triangle, take the edge the segment leaves through first.
+   For each edge with a decreasing side value, compute where the segment
+   crosses it, and take the smallest crossing after the current position.
+3. Step to the neighbour across that edge, and repeat until `b`.
+
+Properties (tested on 20,000 random pairs):
+- every two consecutive cells share an edge;
+- there are no repeated cells;
+- the endpoints are exact;
+- every visited cell lies within one circumradius of the segment.
+
+When the segment passes exactly through a vertex, the first edge in vertex
+order wins, so the result is deterministic. Opposite triangles around a
+vertex are therefore three steps apart.
+
+Tool points are relative to the cel origin. The walk is done in sprite
+coordinates, so orientation stays correct for cels at odd offsets. The
+pixel-perfect corner pruning is disabled for trixels, because removing a cell
+would break the edge connection.
