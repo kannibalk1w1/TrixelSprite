@@ -467,6 +467,18 @@ Document* DocumentExporter::exportSheet()
   }
   std::ostream os(osbuf);
 
+  // The sheet is built as a square-pixel sprite. Trixel and hexel cells
+  // would come out as distorted square pixels, so render them first
+  // (Sprite > Render to Pixel Sprite).
+  for (auto& item : m_documents) {
+    if (!item.doc->sprite()->isSquare()) {
+      Console console;
+      console.printf("Sprite sheets of trixel and hexel sprites are not supported.\n"
+                     "Use Sprite > Render to Pixel Sprite first.\n");
+      return nullptr;
+    }
+  }
+
   // Steps for sheet construction:
   // 1) Capture the samples (each sprite+frame pair)
   Samples samples;

@@ -18,6 +18,8 @@
 #include "doc/primitives.h"
 #include "doc/sprite.h"
 #include "render/projection.h"
+#include "render/render.h"
+#include "trisprite/fixtures.h"
 #include "trisprite/native_format.h"
 #include "trisprite/raster_export.h"
 
@@ -116,6 +118,52 @@ TEST(RasterExport, PngRoundTrip)
     for (int x=0; x<out->width(); ++x)
       ASSERT_EQ(get_pixel(out.get(), x, y), get_pixel(back.get(), x, y));
   base::delete_file(fn);
+}
+
+TEST(RasterExport, RenderToPixelSpriteMatchesEveryFrame)
+{
+  for (auto& fx : make_fixtures()) {
+    SCOPED_TRACE(fx.name);
+    const Sprite* src = fx.sprite.get();
+    const int scale = 5;
+    auto px = render_to_pixel_sprite(src, scale);
+
+    EXPECT_TRUE(px->isSquare());
+    EXPECT_EQ(IMAGE_RGB, px->pixelFormat());
+    EXPECT_EQ(raster_size(src, scale), gfx::Size(px->width(), px->height()));
+    ASSERT_EQ(src->totalFrames(), px->totalFrames());
+    EXPECT_EQ(src->frameTags().size(), px->frameTags().size());
+    EXPECT_EQ(src->folder()->getLayersCount(), px->folder()->getLayersCount());
+
+    for (frame_t f=0; f<src->totalFrames(); ++f) {
+      EXPECT_EQ(src->frameDuration(f), px->frameDuration(f));
+      // Compositing the rendered layers gives the rendered composite.
+      ImageRef expected = render_frame(src, f, scale);
+      ImageRef actual(Image::create(IMAGE_RGB, px->width(), px->height()));
+      clear_image(actual.get(), 0);
+      render::Render().renderSprite(actual.get(), px.get(), f);
+      for (int y=0; y<actual->height(); ++y)
+        for (int x=0; x<actual->width(); ++x) {
+          color_t a = get_pixel(expected.get(), x, y), b = get_pixel(actual.get(), x, y);
+          if (rgba_geta(a) == 0 && rgba_geta(b) == 0)
+            continue;
+          ASSERT_EQ(a, b) << "frame " << f << " pixel " << x << "," << y;
+        }
+    }
+  }
+}
+
+TEST(RasterExport, RenderToPixelSpriteKeepsLinkedCels)
+{
+  for (auto& fx : make_fixtures()) {
+    if (fx.name != "animation")
+      continue;
+    auto px = render_to_pixel_sprite(fx.sprite.get(), 3);
+    auto layer = static_cast<LayerImage*>(px->folder()->getLastLayer());
+    ASSERT_EQ("linked", layer->name());
+    EXPECT_EQ(4u, layer->cel(0)->links() + 1);   // 4 cels share one CelData
+    EXPECT_EQ(layer->cel(0)->data(), layer->cel(3)->data());
+  }
 }
 
 int main(int argc, char** argv)

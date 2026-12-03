@@ -854,6 +854,15 @@ void ExportSpriteSheetCommand::onExecute(Context* context)
   DocumentPreferences& docPref(Preferences::instance().document(document));
   bool askOverwrite = m_askOverwrite;
 
+  if (!sprite->isSquare()) {
+    if (App::instance()->isGui())
+      ui::Alert::show("Export Sprite Sheet"
+                      "<<Sprite sheets are made of square pixels."
+                      "<<Use Sprite > Render to Pixel Sprite first, then export"
+                      "<<the sheet from the rendered sprite.||&OK");
+    return;
+  }
+
   if (m_useUI && App::instance()->isGui()) {
     ExportSpriteSheetWindow window(document, sprite, docPref);
     window.openWindowInForeground();

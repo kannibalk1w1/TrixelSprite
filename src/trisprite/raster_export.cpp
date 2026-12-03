@@ -10,9 +10,14 @@
 
 #include "trisprite/raster_export.h"
 
+#include "doc/cel.h"
+#include "doc/cel_data.h"
+#include "doc/frame_tag.h"
 #include "doc/image.h"
 #include "doc/image_impl.h"
 #include "doc/primitives.h"
+#include "doc/layer.h"
+#include "doc/palette.h"
 #include "doc/primitives_fast.h"
 #include "doc/sprite.h"
 #include "render/projection.h"
@@ -22,6 +27,7 @@
 #include <png.h>
 
 #include <cstdio>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -54,6 +60,113 @@ ImageRef render_frame(const Sprite* sprite, frame_t frame, int scale)
                             cells.get(), gfx::Point(0, 0),
                             sprite->bounds(), proj, rgba(0, 0, 0, 0));
   return out;
+}
+
+namespace {
+
+// RGBA colour of one cel cell, or 0 when it is transparent.
+color_t cellRgba(const Sprite* sprite, const Image* img, int x, int y, frame_t frame)
+{
+  color_t v = get_pixel(img, x, y);
+  switch (img->pixelFormat()) {
+    case IMAGE_RGB:
+      return v;
+    case IMAGE_GRAYSCALE:
+      return rgba(graya_getv(v), graya_getv(v), graya_getv(v), graya_geta(v));
+    case IMAGE_INDEXED:
+      if (v == sprite->transparentColor())
+        return 0;
+      return sprite->palette(frame)->getEntry(v);
+    default:
+      return 0;
+  }
+}
+
+struct PixelSpriteBuilder {
+  const Sprite* src;
+  Sprite* dst;
+  render::Projection proj;
+  std::map<const CelData*, CelDataRef> rendered;
+
+  CelDataRef renderCelData(const Cel* cel) {
+    auto it = rendered.find(cel->data());
+    if (it != rendered.end())
+      return it->second;
+
+    // Place the cel cells in sprite cell space, then draw them.
+    ImageRef cells(Image::create(IMAGE_RGB, src->width(), src->height()));
+    clear_image(cells.get(), 0);
+    const Image* img = cel->image();
+    for (int y=0; y<img->height(); ++y)
+      for (int x=0; x<img->width(); ++x) {
+        const int sx = x + cel->x(), sy = y + cel->y();
+        if (src->bounds().contains(gfx::Point(sx, sy)))
+          put_pixel(cells.get(), sx, sy, cellRgba(src, img, x, y, cel->frame()));
+      }
+
+    gfx::Size sz = proj.canvasSize(src->width(), src->height());
+    ImageRef out(Image::create(IMAGE_RGB, sz.w, sz.h));
+    render::rasterize_trixels(out.get(), gfx::Point(0, 0), cells.get(), gfx::Point(0, 0),
+                              src->bounds(), proj, 0);
+
+    CelDataRef data(new CelData(out));
+    data->setOpacity(cel->opacity());
+    data->setUserData(cel->data()->userData());
+    rendered[cel->data()] = data;
+    return data;
+  }
+
+  void copyLayers(const LayerFolder* from, LayerFolder* to) {
+    for (auto it=from->getLayerBegin(); it!=from->getLayerEnd(); ++it) {
+      const Layer* layer = *it;
+      Layer* copy;
+      if (layer->isFolder()) {
+        auto folder = new LayerFolder(dst);
+        copyLayers(static_cast<const LayerFolder*>(layer), folder);
+        copy = folder;
+      }
+      else {
+        auto srcImg = static_cast<const LayerImage*>(layer);
+        auto img = new LayerImage(dst);
+        img->setOpacity(srcImg->opacity());
+        img->setBlendMode(srcImg->blendMode());
+        for (auto c=srcImg->getCelBegin(); c!=srcImg->getCelEnd(); ++c)
+          img->addCel(std::make_shared<Cel>((*c)->frame(), renderCelData(c->get())));
+        copy = img;
+      }
+      copy->setName(layer->name());
+      copy->setVisible(layer->isVisible());
+      copy->setEditable(layer->isEditable());
+      copy->setContinuous(layer->isContinuous());
+      copy->setUserData(layer->userData());
+      to->addLayer(copy);
+    }
+  }
+};
+
+} // anonymous namespace
+
+std::unique_ptr<Sprite> render_to_pixel_sprite(const Sprite* sprite, int scale)
+{
+  if (scale < 1)
+    throw std::runtime_error("Scale must be 1 or more");
+
+  render::Projection proj(render::Zoom(scale, 1), sprite->cellShape());
+  gfx::Size sz = proj.canvasSize(sprite->width(), sprite->height());
+  std::unique_ptr<Sprite> dst(new Sprite(IMAGE_RGB, sz.w, sz.h, 256));
+  dst->setCellShape(CellShape::Square);
+
+  dst->setTotalFrames(sprite->totalFrames());
+  for (frame_t f=0; f<sprite->totalFrames(); ++f)
+    dst->setFrameDuration(f, sprite->frameDuration(f));
+  for (const FrameTag* tag : sprite->frameTags()) {
+    dst->frameTags().add(new FrameTag(*tag));
+  }
+  sprite->palette(0)->copyColorsTo(*dst->palette(0));
+
+  PixelSpriteBuilder builder{ sprite, dst.get(), proj, {} };
+  builder.copyLayers(sprite->folder(), dst->folder());
+  return dst;
 }
 
 void write_png(const Image* image, const std::string& filename)

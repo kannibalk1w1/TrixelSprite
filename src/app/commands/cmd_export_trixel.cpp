@@ -26,6 +26,27 @@
 
 namespace app {
 
+// Asks for the render scale. Returns 0 when cancelled.
+static int ask_render_scale(const doc::Sprite* sprite, const char* title, const char* note)
+{
+  app::gen::ExportTrixelPng window;
+  window.setText(title);
+  window.note()->setText(note);
+  static int lastScale = 16;
+  window.scale()->setTextf("%d", lastScale);
+  auto updateSize = [&]{
+    int s = std::max(1, window.scale()->textInt());
+    gfx::Size sz = trisprite::raster_size(sprite, s);
+    window.resultSize()->setTextf("%d x %d px", sz.w, sz.h);
+  };
+  updateSize();
+  window.scale()->Change.connect(updateSize);
+  window.openWindowInForeground();
+  if (window.closer() != window.okButton())
+    return 0;
+  return lastScale = std::max(1, std::min(4096, window.scale()->textInt()));
+}
+
 // Exports the active sprite as engine-independent cell JSON, or as a
 // rendered PNG at a chosen scale (see FILE_FORMAT.md §4 and §5).
 class ExportTrixelCommand : public Command {
@@ -74,20 +95,10 @@ void ExportTrixelCommand::onExecute(Context* context)
   if (m_png && scale <= 0) {
     if (!ui)
       return;
-    app::gen::ExportTrixelPng window;
-    static int lastScale = 16;
-    window.scale()->setTextf("%d", lastScale);
-    auto updateSize = [&]{
-      int s = std::max(1, window.scale()->textInt());
-      gfx::Size sz = trisprite::raster_size(sprite, s);
-      window.resultSize()->setTextf("%d x %d px", sz.w, sz.h);
-    };
-    updateSize();
-    window.scale()->Change.connect(updateSize);
-    window.openWindowInForeground();
-    if (window.closer() != window.okButton())
+    scale = ask_render_scale(sprite, "Export Rendered PNG",
+                             "Exports the current frame with a transparent background.");
+    if (scale <= 0)
       return;
-    scale = lastScale = std::max(1, std::min(4096, window.scale()->textInt()));
   }
 
   std::string filename = m_filename;
@@ -120,6 +131,57 @@ void ExportTrixelCommand::onExecute(Context* context)
                       base::get_file_name(filename).c_str(), e.what());
     return;
   }
+}
+
+// Creates a new square-pixel document that shows the active trixel or
+// hexel sprite at a chosen scale, with layers and frames kept. Normal
+// exports (GIF, sprite sheet, ...) can then be used on it.
+class RenderToPixelSpriteCommand : public Command {
+public:
+  RenderToPixelSpriteCommand()
+    : Command("RenderToPixelSprite", "Render to Pixel Sprite", CmdRecordableFlag) { }
+  Command* clone() const override { return new RenderToPixelSpriteCommand(*this); }
+
+protected:
+  void onLoadParams(const Params& params) override {
+    std::string scale = params.get("scale");
+    m_scale = (scale.empty() ? 0: std::atoi(scale.c_str()));
+  }
+  std::vector<CommandParamInfo> onDescribeParams() const override {
+    return { {"scale", "Pixels per cell column. Empty opens the options dialog.", false, ""} };
+  }
+  bool onEnabled(Context* context) override {
+    return context->checkFlags(ContextFlags::ActiveDocumentIsReadable |
+                               ContextFlags::HasActiveSprite) &&
+      !context->activeDocument()->sprite()->isSquare();
+  }
+  void onExecute(Context* context) override {
+    const Document* document = context->activeDocument();
+    const doc::Sprite* sprite = document->sprite();
+    int scale = m_scale;
+    if (scale <= 0) {
+      if (!context->isUIAvailable())
+        return;
+      scale = ask_render_scale(sprite, "Render to Pixel Sprite",
+                               "Creates a new pixel sprite. Layers and frames are kept.");
+      if (scale <= 0)
+        return;
+    }
+    std::unique_ptr<doc::Sprite> rendered = trisprite::render_to_pixel_sprite(sprite, scale);
+    std::unique_ptr<Document> doc(new Document(rendered.get()));
+    rendered.release();
+    doc->setFilename(base::get_file_title(document->filename()) + "-x" + std::to_string(scale));
+    doc->setContext(context);
+    doc.release();
+  }
+
+private:
+  int m_scale = 0;
+};
+
+Command* CommandFactory::createRenderToPixelSpriteCommand()
+{
+  return new RenderToPixelSpriteCommand;
 }
 
 Command* CommandFactory::createExportTrixelPngCommand()

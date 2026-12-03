@@ -9,7 +9,7 @@
         <label text="Size:" />
         <label id="result_size" text="" />
       </grid>
-      <label text="Exports the current frame with a transparent background." />
+      <label id="note" text="Exports the current frame with a transparent background." />
       <box horizontal="true">
         <box horizontal="true" expansive="true" />
         <box horizontal="true" homogeneous="true">

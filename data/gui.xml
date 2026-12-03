@@ -632,6 +632,7 @@
         </menu>
         <separator />
         <item command="DuplicateSprite" text="&amp;Duplicate..." />
+        <item command="RenderToPixelSprite" text="Render to &amp;Pixel Sprite..." />
         <separator />
         <item command="SpriteSize" text="&amp;Sprite Size..." />
         <item command="CanvasSize" text="&amp;Canvas Size..." />
