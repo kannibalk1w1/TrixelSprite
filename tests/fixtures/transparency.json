@@ -1,0 +1,43 @@
+{
+  "format": "trisprite-cells",
+  "formatVersion": 1,
+  "geometry": {
+    "cellShape": "triangle",
+    "lattice": "rows-v1",
+    "orientationRule": "up when (x + y) is even",
+    "vertexToWorld": "[i, j * rowHeight]",
+    "edgeLength": 2,
+    "rowHeight": 1.7320508075688772,
+    "vertices": {
+      "up": [[1, 0], [2, 1], [0, 1]],
+      "down": [[0, 0], [2, 0], [1, 1]]
+    },
+    "neighbors": {
+      "up": [[-1, 0], [1, 0], [0, 1]],
+      "down": [[-1, 0], [1, 0], [0, -1]]
+    },
+    "bounds": {"x":0, "y":0, "width":7, "height":5.196152422706632},
+    "pivot": {"x":3.5, "y":2.598076211353316, "source":"canvas-center"}
+  },
+  "width": 6,
+  "height": 3,
+  "colorMode": "rgba",
+  "layers": [
+    {"name":"Layer 1", "type":"image", "parent":-1, "visible":true, "opacity":255, "blendMode":"normal", "background":false}
+  ],
+  "colors": ["#1e1ec828", "#1e1ec853", "#1e1ec87e", "#1e1ec8a9", "#1e1ec8d4", "#1e1ec8ff"],
+  "tags": [],
+  "frames": [
+    {
+      "duration": 100,
+      "cels": [
+        {"layer":0, "data":0, "opacity":255}
+      ]
+    }
+  ],
+  "celData": [
+    {
+      "cells": [[0, 1, 0], [1, 1, 1], [2, 1, 2], [3, 1, 3], [4, 1, 4], [5, 1, 5]]
+    }
+  ]
+}

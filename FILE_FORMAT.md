@@ -3,8 +3,8 @@
 | Format | Status |
 |--------|--------|
 | `.trixel` native project format, version 1 (§2–3) | **Implemented** (M2): `src/trisprite/native_format.*`, `app/file/trixel_format.cpp` |
-| JSON cell export (§4) | Draft |
-| Raster export (§5) | Draft |
+| JSON cell export (§4) | **Implemented** (M2): `src/trisprite/cells_json.*` |
+| Raster export (§5) | **Implemented** in the library and CLI (M2); editor menu pending |
 
 ## 1. Saving rules
 
@@ -129,44 +129,72 @@ files.
 - Pivot/origin metadata.
 - A canvas shape mask (for example, hexagonal canvases).
 
-## 4. Engine-independent JSON export (draft, M2/M5)
+## 4. Engine-independent JSON export (`trisprite-cells`, version 1)
 
-This is a human-readable export of the logical cells, not a project file. It
-is enough to rebuild triangle geometry without rasterising anything.
+Implemented in `src/trisprite/cells_json.cpp`. Produce it with
+`trisprite-cli export-json in.trixel out.json`. Reference decoder:
+`tools/trixel-viewer/trixel.js`. Examples: `tests/fixtures/*.json`.
+
+This is not a project file. It is the logical cells in a form any engine can
+read without TriSprite, and without rasterising.
 
 ```json
 {
   "format": "trisprite-cells",
   "formatVersion": 1,
-  "geometry": { "lattice": "rows-v1", "edge": 2, "rowHeight": 1.7320508075688772,
-                "orientationRule": "x+y even = up",
-                "vertices": { "up":   [[1,0],[2,1],[0,1]],
-                              "down": [[0,0],[2,0],[1,1]] } },
-  "size": { "width": 16, "height": 8 },
-  "pivot": [0, 0],
-  "palette": ["#00000000", "#ac3232ff"],
-  "layers": [ { "name": "Layer 1", "opacity": 255, "blendMode": "normal", "visible": true } ],
-  "frames": [
-    { "duration": 100,
-      "cels": [ { "layer": 0, "cells": [ [0, 0, 1], [1, 0, 1], [4, 0, 1] ] } ] }
-  ]
+  "geometry": {
+    "cellShape": "triangle",
+    "lattice": "rows-v1",
+    "orientationRule": "up when (x + y) is even",
+    "vertexToWorld": "[i, j * rowHeight]",
+    "edgeLength": 2,
+    "rowHeight": 1.7320508075688772,
+    "vertices": { "up": [[1,0],[2,1],[0,1]], "down": [[0,0],[2,0],[1,1]] },
+    "neighbors": { "up": [[-1,0],[1,0],[0,1]], "down": [[-1,0],[1,0],[0,-1]] },
+    "bounds": {"x":0, "y":0, "width":9, "height":6.928203230275509},
+    "pivot": {"x":4.5, "y":3.4641016151377544, "source":"canvas-center"}
+  },
+  "width": 8,
+  "height": 4,
+  "colorMode": "rgba",
+  "layers": [ {"name":"base", "type":"image", "parent":-1, "visible":true, "opacity":255, "blendMode":"normal", "background":false} ],
+  "colors": ["#c8c8c8ff"],
+  "tags": [ {"name":"move", "from":0, "to":3, "direction":"pingpong"} ],
+  "frames": [ { "duration": 100, "cels": [ {"layer":0, "data":0, "opacity":255} ] } ],
+  "celData": [ { "cells": [[0,0,0], [1,0,0]] } ]
 }
 ```
 
-- `cells` holds sparse `[x, y, colourIndex-or-RGBA]` triples. Transparent
-  cells are omitted.
-- `vertices` gives the integer vertex offsets for each orientation, so a
-  reader can build every triangle as `vertex = (x, y) + offset`, then
-  `world = (i·edge/2, j·rowHeight)`.
-- Neighbours follow TRIXEL_GEOMETRY.md §5.
+How to read it:
 
-A standalone reference decoder and renderer (HTML/JS) is part of M2. It will
-render at several resolutions and generate a triangle mesh directly from the
-cell data.
+- **Cells:** `celData[n].cells` holds `[x, y, colour]` in sprite cell
+  coordinates, with the cel offset already applied. Transparent cells are
+  left out.
+- **Linked cels:** they share one `celData` entry.
+- **Triangles:** the vertices of cell `(x, y)` are `(x, y) + vertices[up|down]`,
+  with orientation from `orientationRule`. The world position of vertex
+  `(i, j)` is `(i, j·rowHeight)`, where X is in half-edge units. Square sprites
+  use `vertices.square` and `rowHeight` 1.
+- **Neighbours:** `neighbors` gives the edge-connected neighbour offsets.
+- **Colours:**
+  - `rgba` mode: `colour` indexes `colors`, a table of the colours used.
+    Grayscale sprites are exported as `rgba`.
+  - `indexed` mode: `colour` is the palette index, and `palettes` lists each
+    palette with the frame it starts at. Cells with `transparentIndex` are
+    left out. Indices are kept so engines can swap palettes.
+- **Compositing:** for each frame, take `frames[f].cels` in layer order (the
+  `layers` order is depth-first, bottom to top). A layer is visible only if it
+  and all its parents are visible. Opacity is `MUL_UN8(cel.opacity,
+  layer.opacity)` with LibreSprite's blend formulas. The reference decoder
+  supports `normal` and `multiply`.
+- **Pivot:** documents have no custom pivot yet; the export gives the canvas
+  centre.
 
-## 5. Raster export (M2)
+## 5. Raster export
 
-PNG export uses `render::rasterize_trixels` at a chosen scale:
+Implemented in `src/trisprite/raster_export.cpp`. Produce it with
+`trisprite-cli export-png in.trixel out.png --scale N --frame F`. PNG export
+uses `render::rasterize_trixels` at a chosen scale (pixels per half edge):
 
 - transparent background,
 - crisp edges (every pixel belongs to exactly one triangle),

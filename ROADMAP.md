@@ -44,11 +44,13 @@ Order matters. Each item is a separate commit.
 2. ✅ Crash recovery stores the cell shape in a tagged trailer (`TRSH`).
    Older backups still load as pixel sprites. Verified: a killed session was
    recovered as a trixel sprite.
-3. JSON cell export (FILE_FORMAT.md §4). Schema document.
-4. Standalone reference renderer (`tools/trixel-viewer/`, plain HTML/JS).
-   It renders at several resolutions, builds a triangle mesh, and recolours
-   individual trixels. This validates the amendment's acceptance criteria.
-5. PNG export through `rasterize_trixels` at a chosen scale.
+3. ✅ JSON cell export (FILE_FORMAT.md §4), `trisprite-cli`, and 11 golden
+   visual fixtures (`tests/fixtures/`).
+4. ✅ Standalone reference renderer (`tools/trixel-viewer/`). It matches the
+   C++ renderer pixel for pixel, builds meshes and OBJ, edits single trixels,
+   and is part of `ctest`.
+5. 🟡 PNG export through `rasterize_trixels` at a chosen scale. Done in the
+   library and CLI. Editor menu commands are still to do.
 6. Edge-connected stroke traversal for freehand and line tools
    (TRIXEL_GEOMETRY.md §7).
 7. New Sprite dialog: show "cells" instead of "px" for trixel sprites.

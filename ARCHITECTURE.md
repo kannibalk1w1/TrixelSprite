@@ -20,7 +20,9 @@ developer or coding agent can continue without repeating the investigation.
 | D5 | The editor's "sprite coordinates" stay cell indices. Only screen↔cell conversion knows about triangles (`render::Projection`). Tools, inks, undo and the document model work without changes. | Implemented (M1) |
 | D6 | Mouse hit testing and screen rasterisation call the same function (`Projection::cellAt`), so the drawn triangle and the picked triangle cannot disagree. | Implemented (M1) |
 | D7 | Never write a trixel sprite to a format that cannot store the cell shape. Saving is refused with an error (`FILE_SUPPORT_TRIXEL`). | Implemented (M1) |
-| D8 | The native editable format will be a new versioned `.trixel` container, not an `.ase` variant (see FILE_FORMAT.md). | Planned (M2) |
+| D8 | The native editable format is a new versioned `.trixel` container (ZIP + JSON manifest + binary cell arrays), not an `.ase` variant (see FILE_FORMAT.md). | Implemented (M2) |
+| D9 | Native I/O and exports live in a UI-free library (`trisprite-lib`) with a CLI, so pipelines and importers can use them headless. | Implemented (M2) |
+| D10 | A second, independent implementation (`tools/trixel-viewer/trixel.js`) must reproduce the C++ output from the JSON export alone. It is checked in `ctest`. | Implemented (M2) |
 
 ## 2. Separation of concerns
 
@@ -31,6 +33,7 @@ code like this:
 |---------|-------|-------|
 | Logical document storage | `doc::Sprite`, `doc::Layer*`, `doc::Cel`, `doc::Image` (unchanged) plus `Sprite::m_cellShape` | Every trixel is one entry in an image buffer, addressed by integer `(x,y)`. The rendered image is never stored in the document. |
 | Geometry and topology | `doc::trixel::*` in `src/doc/trixel_geometry.h` | Orientation, integer lattice vertices, centroid, bounds, hit test, neighbours, canvas size. No UI or rendering dependency. |
+| Native data I/O and exports | `src/trisprite/` (`trisprite-lib`): `.trixel` format, JSON cell export, raster export, fixtures; `trisprite-cli` | Depends on `doc`, `render`, libarchive and libpng; no UI. The same functions serve the editor, the CLI and tests. |
 | Visual rendering | `render::Projection` (`src/render/projection.h`), `render::rasterize_trixels` (`src/render/trixel_raster.*`), editor drawing in `app/ui/editor/editor.cpp` | Uses the document data and never writes back to it. Zoom level does not change the document. |
 
 The document is never rasterised to a higher-resolution bitmap. The

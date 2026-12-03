@@ -3,6 +3,41 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M2.3–M2.5 exports, fixtures and reference renderer
+
+- `trisprite-lib` gained:
+  - `cells_json` (engine-independent JSON);
+  - `raster_export` (render a frame at any scale, write a PNG with libpng);
+  - `fixtures` (11 deterministic sample sprites);
+  - `common.h` (shared names and layer traversal).
+- `trisprite-cli`: `info`, `export-json`, `export-png`, `resave`,
+  `make-fixtures`.
+- `tests/fixtures/`: `.trixel`, `.json` and `.png` for single triangles,
+  hexagon, diamonds, isometric cubes, transparency, layers (folder, multiply,
+  offset cel, hidden layer), animation (4 frames, tag, linked cel), odd 7×5
+  and even 8×6 borders, indexed colour, and a square-pixel sprite.
+  `fixtures_tests` compares them byte for byte (golden files).
+- The JSON export skips the transparent palette index on every layer,
+  matching the renderer (`BlenderHelper` always skips the mask colour).
+- `tools/trixel-viewer/`: `trixel.js` reference decoder, viewer page and
+  `verify.cjs`.
+  - Result: 1156/1156 checks pass. The JS output equals the C++ PNGs pixel for
+    pixel, including multiply blending and alpha.
+  - Mutation checks: a rounded row height is caught. Flipped orientation
+    parity was first **not** caught, because the mesh checks were
+    self-consistent. I added an independent mesh-drawing comparison, and the
+    flip is now caught.
+  - A tie-break mutation (`>=` → `>`) cannot be caught by raster tests: pixel
+    centres never land exactly on an edge, because the row height is
+    irrational. Ties are covered by `trixel_geometry_tests`.
+- Viewer screenshots with headless Chromium:
+  - raster with a selection, generated mesh, exploded mesh;
+  - removing one trixel leaves exactly one hole.
+  - Fixed antialiasing seams in mesh view (same-colour stroke) and clipping in
+    the exploded view (margin).
+- `ctest`: 28/43 pass. These are the 21 upstream binaries plus 7 TriSprite
+  ones. The other 15 are the same upstream build failures as before.
+
 ## 2026-12-03 — M2.2 crash recovery keeps the cell shape
 
 - `app/crash/write_document.cpp` appends `CELL_SHAPE_MARKER` ('TRSH') and a

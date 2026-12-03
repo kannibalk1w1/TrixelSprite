@@ -21,6 +21,7 @@
 #include "doc/primitives_fast.h"
 #include "doc/sprite.h"
 #include "doc/user_data.h"
+#include "trisprite/common.h"
 #include "trisprite/json_writer.h"
 
 #include "JSON.hpp"
@@ -60,6 +61,13 @@ constexpr int kCelHeaderSize = 4 + 2 + 1 + 1 + 4 + 4;
 //////////////////////////////////////////////////////////////////////
 // Names
 
+const char* checked(const char* name)
+{
+  if (!name)
+    fail("Unsupported cell shape");
+  return name;
+}
+
 const char* colorModeName(PixelFormat f)
 {
   switch (f) {
@@ -88,24 +96,6 @@ int bytesPerCell(PixelFormat f)
   }
 }
 
-const char* cellShapeName(CellShape s)
-{
-  switch (s) {
-    case CellShape::Square: return "square";
-    case CellShape::Triangle: return "triangle";
-  }
-  fail("Unsupported cell shape");
-}
-
-const char* latticeName(CellShape s)
-{
-  switch (s) {
-    case CellShape::Square: return "square";
-    case CellShape::Triangle: return "rows-v1";
-  }
-  fail("Unsupported cell shape");
-}
-
 CellShape cellShapeFromNames(const std::string& shape, const std::string& lattice)
 {
   if (shape == "square" && lattice == "square")
@@ -114,16 +104,6 @@ CellShape cellShapeFromNames(const std::string& shape, const std::string& lattic
     return CellShape::Triangle;
   // Never fall back to square cells: the artwork would be wrong.
   fail("Unsupported cell geometry \"" + shape + "\" / \"" + lattice + "\"");
-}
-
-const char* aniDirName(AniDir d)
-{
-  switch (d) {
-    case AniDir::FORWARD: return "forward";
-    case AniDir::REVERSE: return "reverse";
-    case AniDir::PING_PONG: return "pingpong";
-  }
-  return "forward";
 }
 
 AniDir aniDirFromName(const std::string& s)
@@ -140,14 +120,6 @@ BlendMode blendModeFromName(const std::string& s)
     if (blend_mode_to_string(BlendMode(i)) == s)
       return BlendMode(i);
   fail("Unknown blend mode \"" + s + "\"");
-}
-
-std::string colorToHex(color_t c)
-{
-  char buf[16];
-  std::snprintf(buf, sizeof(buf), "#%02x%02x%02x%02x",
-                rgba_getr(c), rgba_getg(c), rgba_getb(c), rgba_geta(c));
-  return buf;
 }
 
 color_t colorFromHex(const std::string& s)
@@ -403,7 +375,7 @@ void writeUserData(JsonWriter& w, const UserData& ud)
     return;
   w.key("userData").beginObject();
   w.field("text", ud.text());
-  w.field("color", colorToHex(ud.color()));
+  w.field("color", color_to_hex(ud.color()));
   w.endObject();
 }
 
@@ -477,8 +449,8 @@ struct Encoder {
     w.field("generator", "TriSprite");
 
     w.key("geometry").beginObject();
-    w.field("cellShape", cellShapeName(shape));
-    w.field("lattice", latticeName(shape));
+    w.field("cellShape", checked(cell_shape_name(shape)));
+    w.field("lattice", checked(lattice_name(shape)));
     w.endObject();
 
     w.field("width", sprite->width());
@@ -498,7 +470,7 @@ struct Encoder {
       w.field("frame", int(pal->frame()));
       w.key("colors").beginArray(true);
       for (int i=0; i<pal->size(); ++i)
-        w.value(colorToHex(pal->entry(i)));
+        w.value(color_to_hex(pal->entry(i)));
       w.endArray();
       w.endObject();
     }
@@ -510,8 +482,8 @@ struct Encoder {
       w.field("name", tag->name());
       w.field("from", int(tag->fromFrame()));
       w.field("to", int(tag->toFrame()));
-      w.field("direction", aniDirName(tag->aniDir()));
-      w.field("color", colorToHex(tag->color()));
+      w.field("direction", ani_dir_name(tag->aniDir()));
+      w.field("color", color_to_hex(tag->color()));
       w.endObject();
     }
     w.endArray();

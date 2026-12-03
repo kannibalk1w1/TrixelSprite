@@ -169,6 +169,16 @@ if(ENABLE_TESTS)
   find_tests(doc doc-lib)
   find_tests(render render-lib)
   find_tests(trisprite trisprite-lib)
+  target_compile_definitions(fixtures_tests PRIVATE
+    TRISPRITE_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/fixtures")
+
+  # Reference decoder (tools/trixel-viewer) against the C++ exports.
+  find_program(NODE_EXECUTABLE node)
+  if(NODE_EXECUTABLE)
+    add_test(NAME trixel_viewer_verify
+      COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/trixel-viewer/verify.cjs
+              ${CMAKE_SOURCE_DIR}/tests/fixtures)
+  endif()
   find_tests(css css-lib)
   find_tests(ui ui-lib)
   find_tests(app/file app-lib)

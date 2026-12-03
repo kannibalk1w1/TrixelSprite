@@ -1,0 +1,54 @@
+{
+  "format": "trisprite-cells",
+  "formatVersion": 1,
+  "geometry": {
+    "cellShape": "triangle",
+    "lattice": "rows-v1",
+    "orientationRule": "up when (x + y) is even",
+    "vertexToWorld": "[i, j * rowHeight]",
+    "edgeLength": 2,
+    "rowHeight": 1.7320508075688772,
+    "vertices": {
+      "up": [[1, 0], [2, 1], [0, 1]],
+      "down": [[0, 0], [2, 0], [1, 1]]
+    },
+    "neighbors": {
+      "up": [[-1, 0], [1, 0], [0, 1]],
+      "down": [[-1, 0], [1, 0], [0, -1]]
+    },
+    "bounds": {"x":0, "y":0, "width":9, "height":6.9282032302755088},
+    "pivot": {"x":4.5, "y":3.4641016151377544, "source":"canvas-center"}
+  },
+  "width": 8,
+  "height": 4,
+  "colorMode": "rgba",
+  "layers": [
+    {"name":"base", "type":"image", "parent":-1, "visible":true, "opacity":255, "blendMode":"normal", "background":false},
+    {"name":"group", "type":"folder", "parent":-1, "visible":true},
+    {"name":"multiply", "type":"image", "parent":1, "visible":true, "opacity":200, "blendMode":"multiply", "background":false},
+    {"name":"hidden", "type":"image", "parent":-1, "visible":false, "opacity":255, "blendMode":"normal", "background":false}
+  ],
+  "colors": ["#c8c8c8ff", "#ff6464ff", "#000000ff"],
+  "tags": [],
+  "frames": [
+    {
+      "duration": 100,
+      "cels": [
+        {"layer":0, "data":0, "opacity":255},
+        {"layer":2, "data":1, "opacity":255},
+        {"layer":3, "data":2, "opacity":255}
+      ]
+    }
+  ],
+  "celData": [
+    {
+      "cells": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [4, 0, 0], [5, 0, 0], [6, 0, 0], [7, 0, 0], [0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [4, 1, 0], [5, 1, 0], [6, 1, 0], [7, 1, 0], [0, 2, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0], [4, 2, 0], [5, 2, 0], [6, 2, 0], [7, 2, 0], [0, 3, 0], [1, 3, 0], [2, 3, 0], [3, 3, 0], [4, 3, 0], [5, 3, 0], [6, 3, 0], [7, 3, 0]]
+    },
+    {
+      "cells": [[2, 1, 1], [3, 1, 1], [4, 1, 1], [5, 1, 1], [2, 2, 1], [3, 2, 1], [4, 2, 1], [5, 2, 1]]
+    },
+    {
+      "cells": [[0, 0, 2], [1, 0, 2], [2, 0, 2], [3, 0, 2], [4, 0, 2], [5, 0, 2], [6, 0, 2], [7, 0, 2], [0, 1, 2], [1, 1, 2], [2, 1, 2], [3, 1, 2], [4, 1, 2], [5, 1, 2], [6, 1, 2], [7, 1, 2], [0, 2, 2], [1, 2, 2], [2, 2, 2], [3, 2, 2], [4, 2, 2], [5, 2, 2], [6, 2, 2], [7, 2, 2], [0, 3, 2], [1, 3, 2], [2, 3, 2], [3, 3, 2], [4, 3, 2], [5, 3, 2], [6, 3, 2], [7, 3, 2]]
+    }
+  ]
+}

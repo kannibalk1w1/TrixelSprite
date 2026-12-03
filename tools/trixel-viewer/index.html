@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trixel Viewer</title>
+<!-- TriSprite reference renderer. Uses only trixel.js, no TriSprite code. -->
+<style>
+  :root {
+    --bg: #1e1f22; --panel: #2a2c30; --line: #3b3e44; --text: #e6e6e6;
+    --muted: #9aa0a6; --accent: #5ab0ff; --danger: #ff7a7a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+           padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; }
+  label { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  button, select, input[type=file]::file-selector-button {
+    background: #34373c; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  main { display: grid; grid-template-columns: 1fr 280px; min-height: calc(100vh - 54px); }
+  #stage { overflow: auto; padding: 16px;
+           background: repeating-conic-gradient(#26282c 0 25%, #2e3035 0 50%) 0 0 / 16px 16px; }
+  canvas { display: block; cursor: crosshair; image-rendering: pixelated; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); padding: 14px; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em;
+             color: var(--muted); margin: 14px 0 6px; }
+  aside h2:first-child { margin-top: 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-family: ui-monospace, monospace; word-break: break-all; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  #error { color: var(--danger); }
+  .swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid #000; vertical-align: -2px; }
+  @media (max-width: 720px) { main { grid-template-columns: 1fr; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Trixel Viewer</h1>
+  <input type="file" id="file" accept=".json">
+  <label>Frame <select id="frame"></select></label>
+  <button id="play">Play</button>
+  <label>Scale <input type="range" id="scale" min="2" max="64" value="24"> <span id="scaleText"></span></label>
+  <label>View
+    <select id="mode">
+      <option value="raster">Raster (pixel centres)</option>
+      <option value="mesh">Mesh (generated geometry)</option>
+      <option value="explode">Mesh, exploded</option>
+    </select>
+  </label>
+  <button id="png">PNG</button>
+  <button id="obj">OBJ</button>
+  <button id="json">JSON</button>
+</header>
+<main>
+  <div id="stage"><canvas id="canvas"></canvas></div>
+  <aside>
+    <h2>Document</h2>
+    <dl id="docInfo"></dl>
+    <h2>Selected trixel</h2>
+    <dl id="cellInfo"><dt>—</dt><dd>Click a trixel</dd></dl>
+    <div class="row">
+      <input type="color" id="color" value="#ff4040" title="New colour">
+      <button id="recolor">Recolour</button>
+      <button id="remove">Remove</button>
+    </div>
+    <p id="error"></p>
+  </aside>
+</main>
+
+<script src="trixel.js"></script>
+<script>
+'use strict';
+// Built-in sample: tests/fixtures/iso_cubes.json
+const SAMPLE = {"format":"trisprite-cells","formatVersion":1,"geometry":{"cellShape":"triangle","lattice":"rows-v1","orientationRule":"up when (x + y) is even","vertexToWorld":"[i, j * rowHeight]","edgeLength":2,"rowHeight":1.7320508075688772,"vertices":{"up":[[1,0],[2,1],[0,1]],"down":[[0,0],[2,0],[1,1]]},"neighbors":{"up":[[-1,0],[1,0],[0,1]],"down":[[-1,0],[1,0],[0,-1]]},"bounds":{"x":0,"y":0,"width":15,"height":10.392304845413264},"pivot":{"x":7.5,"y":5.196152422706632,"source":"canvas-center"}},"width":14,"height":6,"colorMode":"rgba","layers":[{"name":"Layer 1","type":"image","parent":-1,"visible":true,"opacity":255,"blendMode":"normal","background":false}],"colors":["#f0c878ff","#6e461eff","#b4783cff"],"tags":[],"frames":[{"duration":100,"cels":[{"layer":0,"data":0,"opacity":255}]}],"celData":[{"cells":[[1,1,0],[2,1,0],[3,1,1],[5,1,0],[6,1,0],[7,1,1],[1,2,2],[2,2,2],[3,2,1],[5,2,2],[6,2,2],[7,2,1],[3,3,0],[4,3,0],[5,3,1],[7,3,0],[8,3,0],[9,3,1],[3,4,2],[4,4,2],[5,4,1],[7,4,2],[8,4,2],[9,4,1]]}]};
+
+const $ = id => document.getElementById(id);
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+let model = null, frame = 0, selected = null, playing = null, explodeT = 0, raf = 0;
+
+function hex(c) { return '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); }
+
+function setModel(json) {
+  try {
+    model = Trixel.load(json);
+    $('error').textContent = '';
+  } catch (e) { $('error').textContent = e.message; return; }
+  frame = 0; selected = null;
+  $('frame').innerHTML = model.frames.map((f, i) => `<option value="${i}">${i + 1} (${f.duration} ms)</option>`).join('');
+  const d = model.doc;
+  $('docInfo').innerHTML =
+    `<dt>Geometry</dt><dd>${d.geometry.cellShape} / ${d.geometry.lattice}</dd>` +
+    `<dt>Size</dt><dd>${d.width} × ${d.height} cells</dd>` +
+    `<dt>Layers</dt><dd>${d.layers.length}</dd><dt>Frames</dt><dd>${d.frames.length}</dd>` +
+    `<dt>Colours</dt><dd>${d.colorMode}</dd>`;
+  showCell();
+  draw();
+}
+
+function scale() { return +$('scale').value; }
+
+function draw() {
+  if (!model) return;
+  const s = scale();
+  $('scaleText').textContent = s + ' px';
+  const mode = $('mode').value;
+  const [w, h] = Trixel.canvasSize(model, s);
+  // The exploded view needs room around the artwork.
+  const pad = mode === 'explode' ? Math.round(Math.max(w, h) * 0.25) : 0;
+  canvas.width = w + 2 * pad; canvas.height = h + 2 * pad;
+  if (mode === 'raster') {
+    const img = Trixel.rasterize(model, frame, s);
+    ctx.putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save(); ctx.translate(pad, pad);
+    const mesh = Trixel.buildMesh(model, frame);
+    const cx = w / 2 / s, cy = h / 2 / s;
+    for (let f = 0; f < mesh.indices.length; f += 3) {
+      const pts = [0, 1, 2].map(k => [mesh.positions[mesh.indices[f + k] * 2], mesh.positions[mesh.indices[f + k] * 2 + 1]]);
+      let dx = 0, dy = 0;
+      if (mode === 'explode') {
+        // Each trixel moves on its own, away from the canvas centre.
+        const mx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, my = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+        const k = 0.35 * (1 - Math.cos(explodeT)) ;
+        dx = (mx - cx) * k; dy = (my - cy) * k;
+      }
+      const c = mesh.faceColors[f / 3];
+      ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, (x + dx) * s, (y + dy) * s));
+      ctx.closePath(); ctx.fill();
+      // A thin stroke in the same colour hides antialiasing seams.
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.75; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (selected && mode !== 'explode') {
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    Trixel.cellVertices(model, selected[0], selected[1]).forEach(([i, j], k) => {
+      const [x, y] = Trixel.vertexToWorld(model, i, j);
+      (k ? ctx.lineTo : ctx.moveTo).call(ctx, x * s, y * s);
+    });
+    ctx.closePath(); ctx.stroke();
+  }
+}
+
+function topLayerWithCell(x, y) {
+  const cels = model.frames[frame].cels;
+  for (let i = cels.length - 1; i >= 0; --i)
+    if (model.celData[cels[i].data].has(x + ',' + y)) return cels[i].layer;
+  return cels.length ? cels[cels.length - 1].layer : null;
+}
+
+function showCell() {
+  if (!selected) { $('cellInfo').innerHTML = '<dt>—</dt><dd>Click a trixel</dd>'; return; }
+  const [x, y] = selected;
+  const c = Trixel.compose(model, frame).get(x + ',' + y);
+  const orient = model.shape === 'square' ? 'square' : (Trixel.isUp(model, x, y) ? 'up ▲' : 'down ▼');
+  $('cellInfo').innerHTML =
+    `<dt>Cell</dt><dd>${x}, ${y}</dd><dt>Shape</dt><dd>${orient}</dd>` +
+    `<dt>Vertices</dt><dd>${Trixel.cellVertices(model, x, y).map(v => '(' + v + ')').join(' ')}</dd>` +
+    `<dt>Neighbours</dt><dd>${Trixel.neighbors(model, x, y).map(v => '(' + v + ')').join(' ')}</dd>` +
+    `<dt>Colour</dt><dd>${c ? `<span class="swatch" style="background:${hex(c)}"></span> rgba(${c.join(', ')})` : 'transparent'}</dd>`;
+}
+
+canvas.addEventListener('click', e => {
+  if (!model) return;
+  const r = canvas.getBoundingClientRect();
+  if ($('mode').value === 'explode') return;
+  const px = Math.floor((e.clientX - r.left) * canvas.width / r.width);
+  const py = Math.floor((e.clientY - r.top) * canvas.height / r.height);
+  const s = scale();
+  const [x, y] = Trixel.cellAt(model, (px + 0.5) / s, (py + 0.5) / s);
+  selected = (x >= 0 && y >= 0 && x < model.width && y < model.height) ? [x, y] : null;
+  showCell(); draw();
+});
+
+$('recolor').onclick = () => {
+  if (!model || !selected) return;
+  const layer = topLayerWithCell(...selected);
+  if (layer === null) return;
+  const v = $('color').value;
+  const rgba = [1, 3, 5].map(i => parseInt(v.substr(i, 2), 16)).concat(255);
+  let value;
+  if (model.colors) {
+    value = model.colors.findIndex(c => c.join() === rgba.join());
+    if (value < 0) { value = model.colors.length; model.colors.push(rgba); model.doc.colors.push(v + 'ff'); }
+  } else {
+    $('error').textContent = 'Recolouring indexed sprites edits palette entries; not supported here.';
+    return;
+  }
+  Trixel.setCell(model, frame, layer, selected[0], selected[1], value);
+  showCell(); draw();
+};
+
+$('remove').onclick = () => {
+  if (!model || !selected) return;
+  const layer = topLayerWithCell(...selected);
+  if (layer !== null) Trixel.setCell(model, frame, layer, selected[0], selected[1], null);
+  showCell(); draw();
+};
+
+function download(name, data, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('png').onclick = () => model && canvas.toBlob(b => download('trixels.png', b, 'image/png'));
+$('obj').onclick = () => model && download('trixels.obj', Trixel.meshToObj(Trixel.buildMesh(model, frame)), 'text/plain');
+$('json').onclick = () => {
+  if (!model) return;
+  // Write the edited cells back into the export format.
+  model.doc.celData = model.celData.map(m => ({ cells: [...m].map(([k, v]) => k.split(',').map(Number).concat(v)) }));
+  download('trixels.json', JSON.stringify(model.doc, null, 1), 'application/json');
+};
+
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) setModel(await f.text()); };
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', async e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f) setModel(await f.text());
+});
+$('frame').onchange = () => { frame = +$('frame').value; showCell(); draw(); };
+$('scale').oninput = draw;
+$('mode').onchange = () => {
+  cancelAnimationFrame(raf);
+  if ($('mode').value === 'explode') {
+    const t0 = performance.now();
+    const tick = now => { explodeT = (now - t0) / 700; draw(); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  } else draw();
+};
+$('play').onclick = () => {
+  if (playing) { clearTimeout(playing); playing = null; $('play').textContent = 'Play'; return; }
+  $('play').textContent = 'Stop';
+  const step = () => {
+    frame = (frame + 1) % model.frames.length;
+    $('frame').value = frame; showCell(); draw();
+    playing = setTimeout(step, model.frames[frame].duration);
+  };
+  playing = setTimeout(step, model.frames[frame].duration);
+};
+
+setModel(SAMPLE);
+
+// Optional URL parameters, used by automated screenshots:
+// ?mode=mesh&scale=16&frame=0&select=3,1&remove=1
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('scale')) $('scale').value = q.get('scale');
+  if (q.has('frame')) { frame = +q.get('frame'); $('frame').value = frame; }
+  if (q.has('select')) selected = q.get('select').split(',').map(Number);
+  if (q.has('remove')) $('remove').onclick();
+  if (q.has('mode')) $('mode').value = q.get('mode');
+  if (q.get('mode') === 'explode') { explodeT = Math.PI; draw(); } else { showCell(); draw(); }
+}
+</script>
+</body>
+</html>
