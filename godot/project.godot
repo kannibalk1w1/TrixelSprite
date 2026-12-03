@@ -1,0 +1,11 @@
+; Test project for the TriSprite Godot addon (addons/trisprite).
+config_version=5
+
+[application]
+
+config/name="TriSprite addon tests"
+config/features=PackedStringArray("4.2")
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/trisprite/plugin.cfg")

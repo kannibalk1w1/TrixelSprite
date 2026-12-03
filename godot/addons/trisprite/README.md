@@ -1,0 +1,79 @@
+# TriSprite for Godot 4
+
+Imports TriSprite `.trixel` files (trixel, hexel and pixel sprites) straight
+into Godot. No export step and no command-line tool are needed. The addon reads
+the native cell data, so nothing is lost in a raster conversion.
+
+Tested with Godot 4.7.1 (Forward+/Vulkan and Compatibility/OpenGL). It uses
+only Godot 4.2+ API (`ZIPReader`).
+
+## Install
+
+1. Copy `addons/trisprite/` into your project's `addons/` folder.
+2. *Project › Project Settings › Plugins*: enable **TriSprite**.
+3. Put `.trixel` files in the project. Each one imports as a scene. Drag it
+   into a scene, or `load("res://art/hero.trixel").instantiate()`.
+
+## Backends (Import dock › Backend)
+
+| Backend | Node | Frames | Notes |
+|---------|------|--------|-------|
+| **Dynamic 2D** (default) | `TrixelCanvas2D` | all, with tags | Native triangles, no texture. Per-cell access at runtime. |
+| **Mesh 2D** | `MeshInstance2D` | one (`frame`) | Static vertex-colour mesh. No script at runtime. |
+| **Mesh 3D** | `MeshInstance3D` | one (`frame`) | XY plane, Y up, faces towards +Z. Unshaded, double-sided, sRGB vertex colours. |
+| **Raster 2D** | `AnimatedSprite2D` | all, tags as animations | Textures rendered at `raster_scale`, nearest filtering. Pixel for pixel the same as TriSprite's PNG export. |
+
+Options:
+- `centered`: origin at the canvas centre (else the top-left corner);
+- `unit_2d`: pixels per half triangle edge;
+- `unit_3d`: metres per half triangle edge;
+- `raster_scale`: pixels per half triangle edge;
+- `frame`: the frame used by the mesh backends;
+- `autoplay`: tag played at start.
+
+## TrixelCanvas2D at runtime
+
+```gdscript
+@onready var art: TrixelCanvas2D = $Hero
+
+func _unhandled_input(event):
+    if event is InputEventMouseButton and event.pressed:
+        var cell := art.cell_at(art.to_local(event.position))   # exact triangle hit test
+        if cell.x >= 0:
+            art.set_cell(cell.x, cell.y, Color.RED)            # repaint one trixel
+```
+
+- Cells: `get_cell(x, y)`, `set_cell(x, y, color)`, `cell_at(local_pos)`,
+  `cell_polygon(x, y)`, `get_rect()`.
+- Animation: `play(tag)`, `stop()`, `frame`, the `animation_finished(tag)`
+  signal.
+- Data: `frames` (RGBA bytes per frame), `durations`, `tags`, `cell_shape`,
+  `cell_width`, `cell_height`.
+
+## Scripting without the importer
+
+```gdscript
+var doc := TrixelDocument.open("res://art/hero.trixel")   # doc.error is "" on success
+var rgba := doc.compose(0)                                # frame 0, one RGBA per cell
+var mesh := TrixelMesh.build(doc.cell_shape, doc.width, doc.height, rgba, 8.0, true, false)
+var image := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, rgba, 16)
+```
+
+## Limits
+
+- Layer blend modes: normal and multiply. Other modes stop the import with a
+  message; merge or hide those layers in TriSprite.
+- The mesh backends use one frame; use Dynamic 2D or Raster 2D for animation.
+- `set_cell` rebuilds that frame's mesh before the next draw: about 9 ms for
+  64×64 trixels and 44 ms for 64×64 hexels.
+- The raster backend draws in GDScript at import time: about 0.2 s per
+  64×64 trixel frame at scale 8, and 3 s per 64×64 hexel frame (1544×1787 px).
+
+## Tests
+
+```sh
+godot --headless --editor --quit --path godot          # once: register class names
+godot --headless --path godot --script res://tests/run_tests.gd -- tests/fixtures
+```
+
+Also run by `ctest` (`godot_addon_tests`) when `godot` is on the PATH.

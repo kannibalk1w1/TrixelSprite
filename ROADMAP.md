@@ -116,8 +116,17 @@ Order matters. Each item is a separate commit.
 - ✅ Mesh export: glTF 2.0 / GLB with an exact palette texture (or vertex
   colours), and OBJ with vertex colours. CLI and File menu. Checked with
   Godot 4.7's glTF importer.
-- Godot 4 importer: raster, native 2D mesh, 3D mesh and dynamic per-trixel
-  backends.
+- ✅ Godot 4 importer (`godot/addons/trisprite`). It reads `.trixel`
+  directly, with four backends:
+  - Dynamic 2D (`TrixelCanvas2D`: animation, tags, `get_cell`/`set_cell`/
+    `cell_at`);
+  - Mesh 2D;
+  - Mesh 3D;
+  - Raster 2D (`AnimatedSprite2D` with tags as animations).
+  Verified headless (180 checks, raster pixel-identical to the PNG
+  export), with a real editor import, and on screen (Vulkan and OpenGL).
+- Open: animated 3D backend, more blend modes in the addon, faster
+  `set_cell` updates, Godot Asset Library packaging (M6).
 
 ## M6 — Public release ⬜
 

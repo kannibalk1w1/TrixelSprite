@@ -3,6 +3,53 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M5.2: Godot 4 importer
+
+- `godot/addons/trisprite/` (GDScript, Godot 4.2+ API, tested with 4.7.1):
+  - `TrixelDocument`: reads `.trixel` with `ZIPReader`. Checks the manifest,
+    geometry, ranges, `TRXC` headers and sizes, layer parents, and cel
+    placement. Composes frames with the integer blend formulas of the
+    reference decoder (normal, multiply; other modes give a clear error).
+  - `TrixelGeometry`: port of the reference geometry (`trixel_at`,
+    `hex_of_trixel`, templates, sizes with the same rounding as the PNG
+    export).
+  - `TrixelMesh`: 2D (Y down) or 3D (Y up, clockwise front faces, unshaded
+    sRGB vertex-colour material).
+  - `TrixelRaster`: pixel-centre rule, as in the C++ renderer.
+  - `TrixelCanvas2D`: dynamic node; it draws native triangles, plays
+    frames and tags, and has `get_cell`/`set_cell`/`cell_at`/
+    `cell_polygon`.
+  - `import_plugin.gd`: `.trixel` → scene, with the backends Dynamic 2D,
+    Mesh 2D, Mesh 3D and Raster 2D (tags become `SpriteFrames` animations;
+    reverse and ping-pong are unrolled; frame durations in ms).
+- Verified:
+  - `godot/tests/run_tests.gd`, 180 checks on the 12 fixtures:
+    - the raster at scale 16 is pixel-identical to the committed C++ PNGs;
+    - 2D mesh triangle count and colour of each triangle;
+    - 3D winding, bounds and material;
+    - `cell_at` finds every cell; `set_cell` changes one cell;
+    - all four backends pack and instantiate; raster animations and
+      durations are correct;
+    - 7 kinds of broken or unknown files are refused.
+    Mutation checks: a row height of 1.732 fails 4 raster checks; ignored
+    cel opacity fails the `layers` raster; a wrong colour channel fails 5
+    mesh checks.
+  - ctest: `godot_addon_scan` (editor class scan) and `godot_addon_tests`.
+    They pass from a clean `.godot` folder.
+  - Real editor import in a fresh project: `.import` files use the
+    `trisprite.trixel` importer. After changing the backend in the
+    `.import` file and reimporting, the scenes load as `TrixelCanvas2D`,
+    `MeshInstance3D` and `AnimatedSprite2D` (animations `default`,
+    `move`).
+  - On screen (Xvfb, cell centroids sampled):
+    - Vulkan on the RTX 4070: all backends exact;
+    - OpenGL Compatibility (llvmpipe): 2D exact, 3D within 2 levels.
+- Timing: mesh build for 64×64 cells takes 9 ms (trixel) and 44 ms
+  (hexel). Raster at scale 8 takes 0.23 s (trixel, 520×886) and 3.2 s
+  (hexel, 1544×1787) per frame.
+- An `autoplay` tag that does not exist now gives a warning. It was
+  silent before; found during the import test.
+
 ## 2026-12-03 — M5.1: SVG and mesh export
 
 - `trisprite/vector_export.*`:

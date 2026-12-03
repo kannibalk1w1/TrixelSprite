@@ -20,6 +20,9 @@ Conventional pixel sprites keep working as in LibreSprite.
 
 Tools for pipelines:
 - `trisprite-cli` (export, render, inspect);
+- `godot/addons/trisprite/`: a Godot 4 importer for `.trixel` files
+  (dynamic 2D, mesh 2D/3D and raster backends), see its
+  [README](godot/addons/trisprite/README.md);
 - `tools/trixel-viewer/` (a standalone reference decoder and viewer with a
   mesh/OBJ export);
 - `tests/fixtures/` (example files).

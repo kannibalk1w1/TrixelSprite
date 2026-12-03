@@ -179,6 +179,20 @@ if(ENABLE_TESTS)
       COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/trixel-viewer/verify.cjs
               ${CMAKE_SOURCE_DIR}/tests/fixtures)
   endif()
+
+  # Godot addon (godot/addons/trisprite) against the same fixtures. The
+  # first step lets the editor register the addon's class names.
+  find_program(GODOT_EXECUTABLE NAMES godot4 godot)
+  if(GODOT_EXECUTABLE)
+    add_test(NAME godot_addon_scan
+      COMMAND ${GODOT_EXECUTABLE} --headless --editor --quit --path ${CMAKE_SOURCE_DIR}/godot)
+    set_tests_properties(godot_addon_scan PROPERTIES FIXTURES_SETUP godot_project)
+    add_test(NAME godot_addon_tests
+      COMMAND ${GODOT_EXECUTABLE} --headless --path ${CMAKE_SOURCE_DIR}/godot
+              --script res://tests/run_tests.gd -- ${CMAKE_SOURCE_DIR}/tests/fixtures)
+    set_tests_properties(godot_addon_tests PROPERTIES FIXTURES_REQUIRED godot_project
+      FAIL_REGULAR_EXPRESSION "FAILED|SCRIPT ERROR")
+  endif()
   find_tests(css css-lib)
   find_tests(ui ui-lib)
   find_tests(app/file app-lib)

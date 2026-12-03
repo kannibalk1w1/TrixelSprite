@@ -90,3 +90,25 @@ UI:
   N × N cells.
 - Only the horizontal-row lattice (`rows-v1`) is supported. There is no
   portrait grid and no hexagonal canvas mask yet.
+
+## Exports and the Godot addon
+
+- SVG and mesh exports (CLI and File menu) export one frame. The File menu
+  uses the default options (scale 16, merged regions, centre origin, unit 1,
+  palette texture). Use `trisprite-cli` for the other options.
+- glTF/GLB was checked with Godot 4.7's importer only. Blender and Unity
+  were not available for testing.
+- Godot addon:
+  - Layer blend modes other than normal and multiply stop the import with a
+    message.
+  - The Mesh 2D and Mesh 3D backends use one frame; there is no animated 3D
+    backend yet.
+  - `TrixelCanvas2D.set_cell` rebuilds the frame's whole mesh (about 9 ms for
+    64×64 trixels, 44 ms for 64×64 hexels). Many changes in one frame are
+    combined into one rebuild, but a change every frame on a large hexel
+    sprite costs that time each frame.
+  - The Raster 2D backend rasterises in GDScript at import time: about
+    0.2 s per 64×64 trixel frame at scale 8, and 3 s per 64×64 hexel frame.
+  - The Compatibility (OpenGL) renderer shows 3D vertex colours up to 2
+    levels off the sprite colour (sRGB conversion). Forward+ (Vulkan) and
+    all 2D backends are exact.
