@@ -8,6 +8,8 @@
 
 #include "doc/trixel_geometry.h"
 
+#include <functional>
+#include <utility>
 #include <vector>
 
 namespace doc {
@@ -62,6 +64,13 @@ namespace doc {
   // Lattice vertices of the outline of a cell (3 for trixels, 6 for
   // hexels). Empty for square cells.
   std::vector<gfx::Point> cell_outline(CellShape shape, const gfx::Point& cell);
+
+  // Outline of a region of trixel or hexel cells: every cell edge
+  // (pair of lattice vertices) between a selected cell inside "bounds"
+  // and a cell that is not selected.
+  using LatticeEdge = std::pair<gfx::Point, gfx::Point>;
+  std::vector<LatticeEdge> region_outline(CellShape shape, const gfx::Rect& bounds,
+                                          const std::function<bool(int, int)>& selected);
 
   // True when moving cell data by "delta" cells keeps every cell's shape
   // (a translation of the lattice): any delta for squares, dx+dy even

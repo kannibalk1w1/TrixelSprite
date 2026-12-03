@@ -199,6 +199,47 @@ std::vector<gfx::Point> cell_outline(CellShape shape, const gfx::Point& cell)
   return out;
 }
 
+std::vector<LatticeEdge> region_outline(CellShape shape, const gfx::Rect& bounds,
+                                        const std::function<bool(int, int)>& selected)
+{
+  std::vector<LatticeEdge> edges;
+  if (shape == CellShape::Square)
+    return edges;
+
+  auto isSelected = [&](const gfx::Point& c) {
+    return bounds.contains(c) && selected(c.x, c.y);
+  };
+
+  for (int y=bounds.y; y<bounds.y2(); ++y)
+    for (int x=bounds.x; x<bounds.x2(); ++x) {
+      const gfx::Point cell(x, y);
+      if (!selected(x, y))
+        continue;
+      const std::vector<gfx::Point> v = cell_outline(shape, cell);
+
+      // The neighbours, found by their shared edge.
+      gfx::Point n[6];
+      const int count = (shape == CellShape::Triangle ? 3: 6);
+      if (shape == CellShape::Triangle) trixel::cellNeighbours(cell, n);
+      else hex::cellNeighbours(cell, n);
+
+      for (size_t k=0; k<v.size(); ++k) {
+        const gfx::Point a = v[k], b = v[(k+1) % v.size()];
+        bool inside = false;
+        for (int m=0; m<count && !inside; ++m) {
+          const std::vector<gfx::Point> nv = cell_outline(shape, n[m]);
+          const bool hasA = std::find(nv.begin(), nv.end(), a) != nv.end();
+          const bool hasB = std::find(nv.begin(), nv.end(), b) != nv.end();
+          if (hasA && hasB)
+            inside = isSelected(n[m]);
+        }
+        if (!inside)
+          edges.push_back(LatticeEdge(a, b));
+      }
+    }
+  return edges;
+}
+
 bool is_lattice_translation(CellShape shape, const gfx::Point& d)
 {
   switch (shape) {

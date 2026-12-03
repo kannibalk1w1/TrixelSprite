@@ -91,7 +91,9 @@ Order matters. Each item is a separate commit.
 - ✅ Edge-connected flood fill for trixels (3 neighbours) and hexels (6),
   in sprite coordinates (`doc::algorithm::floodfill_cells`). Tested on 600
   random images against independently computed components.
-- Selection boundaries on triangle edges. Copy/paste with parity rules.
+- ✅ Selection outlines (marching ants) follow trixel/hexel edges
+  (`doc::region_outline`). Magic wand uses the edge-connected fill.
+  Copy/paste parity rules were done in M3.
 - Triangle and hexagon brushes.
 - ✅ Native 60°/120°/180° rotation and lattice mirrors, using integer basis
   coordinates (`doc/lattice_transform.*`). In the editor: Flip H/V,

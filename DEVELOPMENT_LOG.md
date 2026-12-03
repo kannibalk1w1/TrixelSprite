@@ -3,6 +3,19 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M4.3 selection outlines on cell edges
+
+- `doc::region_outline()` gives the lattice edges between selected and
+  unselected cells (1 new test: single cells, shared edges, vertex contact,
+  the 6 trixels of a hexel → the hexel's 6 edges, hexel pairs, clipping).
+- `Editor::drawMask` draws those edges for trixel/hexel sprites as
+  1-pixel checked lines (marching ants).
+- UI: the magic wand on a cube face selected exactly its 2-trixel rhombus
+  with ants on its triangle edges. A rectangular marquee shows a zigzag
+  outline of whole cells.
+- Next in M4: symmetry (2/3/6-way), triangle/hexagon brushes, and
+  transforming a selected area.
+
 ## 2026-12-03 — M4.1–M4.2 flood fill and lattice transforms
 
 - `floodfill_cells()` gives edge-connected fills (3 neighbours for trixels,

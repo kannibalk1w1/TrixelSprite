@@ -937,6 +937,35 @@ void Editor::drawMask(Graphics* g)
   int x = m_padding.x;
   int y = m_padding.y;
 
+  if (!m_sprite->isSquare()) {
+    // Marching ants along the trixel/hexel edges of the selection.
+    const Mask* mask = m_document->mask();
+    const double s = m_zoom.scale();
+    auto pt = [&](const gfx::Point& v) {
+      return gfx::Point(x + int(std::floor(v.x * s)),
+                        y + int(std::floor(v.y * doc::trixel::kRowHeight * s)));
+    };
+    CheckedDrawMode checked(g, m_antsOffset);
+    for (const auto& e : doc::region_outline(
+           m_sprite->cellShape(), mask->bounds(),
+           [mask](int u, int v) { return mask->containsPoint(u, v); })) {
+      // Bresenham with 1-pixel lines, so the checked pattern applies.
+      gfx::Point a = pt(e.first), b = pt(e.second);
+      int dx = std::abs(b.x-a.x), sx = (a.x < b.x ? 1: -1);
+      int dy = -std::abs(b.y-a.y), sy = (a.y < b.y ? 1: -1);
+      int err = dx + dy;
+      while (true) {
+        g->drawHLine(gfx::rgba(0, 0, 0), a.x, a.y, 1);
+        if (a == b)
+          break;
+        int e2 = 2*err;
+        if (e2 >= dy) { err += dy; a.x += sx; }
+        if (e2 <= dx) { err += dx; a.y += sy; }
+      }
+    }
+    return;
+  }
+
   for (const auto& seg : *m_document->getMaskBoundaries()) {
     CheckedDrawMode checked(g, m_antsOffset);
     gfx::Rect bounds = projection().apply(seg.bounds());

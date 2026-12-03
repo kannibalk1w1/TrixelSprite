@@ -48,8 +48,8 @@ Editing:
   Their outline cursor (`BRUSH_BOUNDARIES`) is drawn from cell bounding boxes,
   so it does not match the triangle shape exactly. The eraser defaults to an
   8-cell brush.
-- Selection marching ants, layer edges and transform handles use cell
-  bounding boxes, not triangle outlines.
+- Selection marching ants follow cell edges. Layer edges and transform
+  handles still use cell bounding boxes.
 - Flip and rotate (180°, ±60°, ±120°) use exact lattice transforms. 90°
   rotation, Sprite Size, Edit › Shift (wrap) and the transform scale/rotate
   handles stay disabled for trixel and hexel sprites.

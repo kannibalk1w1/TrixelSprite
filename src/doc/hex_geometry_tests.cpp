@@ -226,6 +226,40 @@ TEST(LatticeTranslation, AlignedRect)
   EXPECT_EQ(gfx::Rect(3, 7, 3, 3), lattice_aligned_rect(CellShape::Square, gfx::Rect(3, 7, 3, 3)));
 }
 
+TEST(RegionOutline, CountsBoundaryEdges)
+{
+  auto only = [](std::set<std::pair<int,int>> cells) {
+    return [cells](int x, int y) { return cells.count({x, y}) > 0; };
+  };
+  const gfx::Rect all(-10, -10, 30, 30);
+  // Single cells.
+  EXPECT_EQ(3u, region_outline(CellShape::Triangle, all, only({{0, 0}})).size());
+  EXPECT_EQ(6u, region_outline(CellShape::Hexagon, all, only({{0, 0}})).size());
+  // Two edge neighbours share one edge: 3 + 3 - 2.
+  EXPECT_EQ(4u, region_outline(CellShape::Triangle, all, only({{0, 0}, {1, 0}})).size());
+  // Vertex-only contact shares no edge.
+  EXPECT_EQ(6u, region_outline(CellShape::Triangle, all, only({{1, 0}, {1, 1}})).size());
+  // The 6 trixels of a hexel have the hexel's 6 edges as outline.
+  Point t[6];
+  hex::trixelsOfHex(Point(1, 1), t);
+  std::set<std::pair<int,int>> hexCells;
+  for (auto& p : t) hexCells.insert({p.x, p.y});
+  auto outline = region_outline(CellShape::Triangle, all, only(hexCells));
+  EXPECT_EQ(6u, outline.size());
+  Point hv[6];
+  hex::cellVertices(Point(1, 1), hv);
+  for (auto& e : outline) {
+    bool a = false, b = false;
+    for (auto& v : hv) { a |= (v == e.first); b |= (v == e.second); }
+    EXPECT_TRUE(a && b);
+  }
+  // Two neighbouring hexels: 6 + 6 - 2.
+  EXPECT_EQ(10u, region_outline(CellShape::Hexagon, all, only({{0, 0}, {1, 0}})).size());
+  // A region clipped by bounds: cells outside bounds count as unselected.
+  EXPECT_EQ(3u, region_outline(CellShape::Triangle, gfx::Rect(0, 0, 1, 1),
+                               [](int, int) { return true; }).size());
+}
+
 int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);
