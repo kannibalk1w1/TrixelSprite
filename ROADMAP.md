@@ -37,9 +37,10 @@ native save/load, JSON export and the standalone reference renderer into M2,
 
 Order matters. Each item is a separate commit.
 
-1. Native `.trixel` reader/writer (`src/app/file/trixel_format.cpp`,
-   registered with `FILE_SUPPORT_TRIXEL`), following FILE_FORMAT.md §3.
-   Round-trip tests at the `doc` level.
+1. ✅ Native `.trixel` reader/writer (`src/trisprite/native_format.*`,
+   `src/app/file/trixel_format.cpp`, `FILE_SUPPORT_TRIXEL`). Round-trip tests
+   check lossless and byte-identical re-encoding. Verified in the UI: save,
+   reopen, and decode the file with plain Python.
 2. Crash recovery (`app/crash/write_document.cpp`, `read_document.cpp`)
    stores the cell shape.
 3. JSON cell export (FILE_FORMAT.md §4). Schema document.
@@ -50,6 +51,15 @@ Order matters. Each item is a separate commit.
 6. Edge-connected stroke traversal for freehand and line tools
    (TRIXEL_GEOMETRY.md §7).
 7. New Sprite dialog: show "cells" instead of "px" for trixel sprites.
+8. **Hexel sprites** (added 2026-12-03 at the project owner's request):
+   - `CellShape::Hexagon` with a `doc::hex` geometry module and tests: hit
+     test, 6 neighbours, vertices, canvas size;
+   - projection, rasteriser, grid and hover support;
+   - "Hexel Sprite" in the New Sprite dialog;
+   - `"hexagon"` geometry in `.trixel` and the JSON export.
+   Decision: **flat-top hexagons**, sized so that each hexagon is exactly the 6
+   trixels around a lattice vertex of the `rows-v1` triangle lattice. Hexel
+   art then converts losslessly to trixel art (one hex → 6 trixels).
 
 ## M3 — Layers and animation ⬜
 

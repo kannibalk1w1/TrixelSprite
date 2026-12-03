@@ -3,6 +3,36 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M2.1 native `.trixel` format
+
+- Project owner decisions: stay a fork (not a plugin); add hexels as an M2
+  sub-item. Flat-top hexes aligned with the trixel lattice, recorded in
+  ROADMAP.md.
+- New library `src/trisprite/` (`trisprite-lib`, depends on doc and
+  libarchive). It holds the deterministic JSON writer, `encode_native` /
+  `decode_native`, and file helpers. The manifest is parsed with the vendored
+  `delta/JSON.hpp`, using only its header-only parser and no QuickJS. Writing
+  uses our own writer, because delta's objects are unordered maps and would
+  make the output non-deterministic.
+- `app/file/trixel_format.cpp` registers the `.trixel` extension with
+  `FILE_SUPPORT_TRIXEL`.
+- Tests (`native_format_tests`, 9 tests):
+  - lossless round trip for RGBA, indexed and grayscale; trixel and square;
+    odd and even sizes;
+  - nested folders, flags, opacity, blend modes, user data, per-frame
+    palettes, tags, negative and odd cel offsets, linked cels;
+  - byte-identical re-encode;
+  - the amendment's "paint, save, reload, every cell unchanged" check;
+  - rejection of malformed, newer or unknown-geometry files.
+  Mutation check: removing cel opacity or unlinking linked cels in the decoder
+  makes the tests fail, so the comparison is effective.
+- UI verification (Xvfb):
+  - painted a hexagon, a diamond, a side-2 triangle and two corner cells, then
+    saved `test.trixel` (884 bytes);
+  - Python's `zipfile` decoded exactly those 14 cells and their RGBA values;
+  - quit and relaunched with the file: it reopened as a trixel sprite with
+    identical artwork, unmodified.
+
 ## 2026-12-03 — M0 investigation and M1 geometry proof of concept
 
 ### Environment

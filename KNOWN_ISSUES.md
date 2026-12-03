@@ -19,8 +19,8 @@
 ## Trixel sprites (M1 limitations)
 
 Saving and data:
-- **Trixel sprites cannot be saved.** This is deliberate until the `.trixel`
-  format exists (M2). Saving is refused with an error message.
+- Trixel sprites can only be saved as `.trixel`. Other formats refuse them
+  on purpose (FILE_FORMAT.md §1).
 - Crash recovery (`app/crash/`) does not store the cell shape yet. A
   recovered trixel session would reopen as a pixel sprite.
 - Export (PNG, sprite sheet, GIF) is blocked by the same save guard.

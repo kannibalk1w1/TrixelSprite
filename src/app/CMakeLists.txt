@@ -89,6 +89,7 @@ set(file_formats
   file/qoi_format.cpp
   file/she_format.cpp
   file/tga_format.cpp
+  file/trixel_format.cpp
   file/webp_format.cpp
 )
 
@@ -499,3 +500,4 @@ endif()
 # The script API includes httplib.h (http_internal.cpp): link the target so
 # its compile definitions (CPPHTTPLIB_OPENSSL_SUPPORT) match httplib.cpp.
 target_link_libraries(app-lib PRIVATE httplib)
+target_link_libraries(app-lib PUBLIC trisprite-lib)

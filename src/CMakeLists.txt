@@ -84,6 +84,7 @@ add_subdirectory(fixmath)
 add_subdirectory(flic)
 add_subdirectory(gfx)
 add_subdirectory(render)
+add_subdirectory(trisprite)
 add_subdirectory(she)
 add_subdirectory(ui)
 endif()
@@ -129,6 +130,7 @@ target_link_libraries(libresprite ${KEEP_INJECTIONS_BEGIN}
   flic-lib
   gfx-lib
   render-lib
+  trisprite-lib
   she
   ui-lib
   undo
@@ -166,6 +168,7 @@ if(ENABLE_TESTS)
   find_tests(gfx gfx-lib)
   find_tests(doc doc-lib)
   find_tests(render render-lib)
+  find_tests(trisprite trisprite-lib)
   find_tests(css css-lib)
   find_tests(ui ui-lib)
   find_tests(app/file app-lib)
