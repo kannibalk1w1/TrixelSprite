@@ -33,7 +33,7 @@ native save/load, JSON export and the standalone reference renderer into M2,
 - ✅ Square-pixel sprites unchanged (manual check and `Projection.SquareMatchesZoom`).
 - ✅ Saving trixel sprites to lossy formats is refused.
 
-## M2 — Minimum viable editor and native data ⬜
+## M2 — Minimum viable editor and native data ✅ (2026-12-03)
 
 Order matters. Each item is a separate commit.
 
