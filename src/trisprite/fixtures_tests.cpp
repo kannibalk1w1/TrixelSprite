@@ -14,6 +14,7 @@
 #include "trisprite/cells_json.h"
 #include "trisprite/fixtures.h"
 #include "trisprite/native_format.h"
+#include "trisprite/vector_export.h"
 
 #include <fstream>
 #include <iterator>
@@ -47,6 +48,12 @@ TEST(Fixtures, MatchCommittedGoldenFiles)
 
     auto json = readFile(dir + "/" + fx.name + ".json");
     EXPECT_EQ(std::string(json.begin(), json.end()), export_cells_json(fx.sprite.get()));
+
+    auto svg = readFile(dir + "/" + fx.name + ".svg");
+    EXPECT_EQ(std::string(svg.begin(), svg.end()), export_svg(fx.sprite.get(), 0));
+
+    auto gltf = readFile(dir + "/" + fx.name + ".gltf");
+    EXPECT_EQ(std::string(gltf.begin(), gltf.end()), export_gltf(fx.sprite.get(), 0, false));
 
     // Loading the committed file and saving it again gives the same bytes.
     EXPECT_EQ(trixel, encode_native(decode_native(trixel).get()));

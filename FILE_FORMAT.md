@@ -207,3 +207,62 @@ uses `render::rasterize_trixels` at a chosen scale (pixels per half edge):
 
 The export never changes the document. Exporting at 64 px and at 4096 px
 reads the same logical cells.
+
+## 6. Vector and mesh exports
+
+Implemented in `src/trisprite/vector_export.cpp`. All three exports take one
+frame, composed like the raster export, and build geometry straight from the
+cells. Nothing is traced from pixels.
+
+```sh
+trisprite-cli export-svg  in.trixel out.svg  [--scale N] [--frame F] [--cells] [--no-seam-stroke]
+trisprite-cli export-mesh in.trixel out.glb  [--frame F] [--unit U] [--origin top-left] [--vertex-colors]
+trisprite-cli export-mesh in.trixel out.gltf ...   # JSON with the buffer embedded
+trisprite-cli export-mesh in.trixel out.obj  ...
+```
+
+In the editor: *File › Export SVG…* and *File › Export Mesh (glTF/OBJ)…*
+(the file extension picks the format). Both export the current frame with
+the default options.
+
+### SVG
+
+- Coordinates are world units (§4: edge length 2, Y down), so lattice
+  vertices are exact: X is an integer and Y is `j·√3` (6 decimals). The
+  `width`/`height` attributes are the world size times `--scale` (default 16,
+  the same size as the PNG export).
+- Default: one `<path>` per colour, filled with `fill-rule="evenodd"`. The
+  path is the outline of all cells of that colour (shared edges removed,
+  straight runs joined), so holes and regions that touch at one vertex are
+  exact. `--cells` writes one path per cell instead.
+- Translucent colours use `fill-opacity`. Opaque paths get a 0.05-unit
+  stroke of the same colour, which hides antialiasing seams between
+  regions; `--no-seam-stroke` removes it.
+
+### Meshes (glTF 2.0, GLB, OBJ)
+
+- One triangle per trixel; a hexel gives its 6 trixels; a square gives 2.
+- Y up, Z = 0, faces counter-clockwise seen from +Z. The origin is the canvas
+  centre (the JSON pivot) or the top-left corner with `--origin top-left`.
+- `--unit U`: output units per world unit (half an edge). Default 1, so a
+  triangle edge is 2 units long.
+- Vertices are shared only between faces of the same colour, so colours stay
+  flat.
+- **glTF/GLB colours** come from a palette texture: a small sRGB PNG with one
+  texel per colour (up to 64 per row), nearest filtering without mipmaps,
+  and each vertex UV at the centre of its colour's texel. The colours are the
+  exact 8-bit values, and engines show them with the default material.
+  Material: unlit (`KHR_materials_unlit`), double-sided, `BLEND` when any
+  colour is translucent, else `OPAQUE`. The node `extras` hold `cellShape`,
+  `width`, `height` and `frame`.
+- `--vertex-colors` writes `COLOR_0` (linear) instead of the texture. glTF
+  multiplies `COLOR_0` with the base colour, and Godot 4 ignores it unless
+  the material enables *Vertex Color › Use as Albedo*. That is why it is not
+  the default.
+- **OBJ**: unshared vertices with colours written as `v x y z r g b` (sRGB,
+  0–1, no alpha), a common extension read by Blender and MeshLab.
+
+Verified: C++ tests (even-odd coverage of every cell, face areas and cells,
+file structure), golden `.svg` and `.gltf` fixtures, the JS cross-check
+(`verify.cjs` parses both independently), and Godot 4.7's own glTF importer
+(exact colours, nearest filtering, unshaded, blending).

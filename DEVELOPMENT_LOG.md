@@ -3,6 +3,56 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M5.1: SVG and mesh export
+
+- `trisprite/vector_export.*`:
+  - `color_regions`: per colour, the edges of all its cells; shared edges
+    cancel; the rest are chained into closed loops; straight runs are
+    joined.
+  - `export_svg`: even-odd paths in world units, `fill-opacity` for
+    translucent colours, optional seam stroke.
+  - `build_mesh`: triangles per cell, Y up, counter-clockwise, vertices
+    shared per colour.
+  - `export_obj`, `export_gltf` (`.gltf` with base64 buffer, or `.glb`).
+- `raster_export`: `compose_frame` and `encode_png` split out, so other
+  exports can use them. The fixture PNGs are byte-identical after the
+  change.
+- CLI: `export-svg` and `export-mesh`. Editor: *File › Export SVG…* and
+  *Export Mesh (glTF/OBJ)…*. Running both commands through a script gives
+  output byte-identical to the CLI for svg, gltf, glb and obj.
+- Design change during the work. The first glTF version used `COLOR_0`
+  vertex colours. Godot 4.7's importer kept them, but its material had
+  `vertex_color_use_as_albedo = false` (also with no material at all), so
+  the mesh would render white. glTF also multiplies `COLOR_0` with the
+  base colour. The default is now a palette texture, with texel-centre UVs,
+  nearest filtering and exact sRGB values. `--vertex-colors` keeps the
+  old way as an option.
+- Verified:
+  - C++ `vector_export_tests`:
+    - even-odd coverage at each cell centroid and at 4–7 points near its
+      corners, for random trixel, hexel and square sprites, in merged and
+      per-cell mode;
+    - face areas, winding, cell and colour of every face;
+    - GLB/glTF/OBJ structure, and an empty sprite.
+    A wrong row height made 2 of the 3 tests fail (mutation check).
+  - Golden `.svg` and `.gltf` files for all 12 fixtures. `fixtures_tests`
+    compares them byte for byte.
+  - `verify.cjs` (independent JS):
+    - parses each SVG and checks that each cell centroid is in exactly one
+      path, of its colour;
+    - decodes each glTF and its embedded PNG palette and compares the
+      triangles and colours with the JS reference mesh;
+    - checks winding.
+    1687/1687 checks pass. A changed SVG colour and a moved vertex or UV
+    are each caught.
+  - librsvg renders of the SVGs match the PNG exports, except antialiased
+    edge pixels. No seams are visible.
+  - Godot 4.7.1 (`GLTFDocument`, headless): `iso_cubes` gives 24
+    triangles, a 3×1 palette and face colours `f0c878`/`b4783c`/`6e461e`
+    (exactly the sprite). `transparency` keeps all 6 alpha levels, with
+    transparency on. Filter is nearest; the material is unshaded.
+- Not verified: Blender and Unity imports (not installed).
+
 ## 2026-12-03 — Cause of the remaining lag: 1000 Hz mouse input
 
 - The owner's timing log (Wayland, OpenGL renderer, 2560×1540 window,

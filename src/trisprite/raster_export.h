@@ -11,7 +11,9 @@
 #include "gfx/size.h"
 
 #include <memory>
+#include <cstdint>
 #include <string>
+#include <vector>
 
 namespace doc {
   class Sprite;
@@ -23,6 +25,11 @@ namespace trisprite {
   // per cell column: per half-edge for trixel sprites, per pixel for
   // square sprites.
   gfx::Size raster_size(const doc::Sprite* sprite, int scale);
+
+  // Composes the visible layers of one frame in cell space: an
+  // IMAGE_RGB image of sprite size, one RGBA color per cell, alpha 0
+  // for empty cells.
+  doc::ImageRef compose_frame(const doc::Sprite* sprite, doc::frame_t frame);
 
   // Renders one frame (visible layers, normal compositing) to an
   // IMAGE_RGB image with a transparent background. Every output pixel
@@ -49,6 +56,9 @@ namespace trisprite {
   };
   SpriteSheet render_sheet(const doc::Sprite* sprite, int scale, int columns,
                            const std::string& imageName);
+
+  // Encodes an IMAGE_RGB image as an 8-bit RGBA PNG. Throws on error.
+  std::vector<uint8_t> encode_png(const doc::Image* image);
 
   // Writes an IMAGE_RGB image as an 8-bit RGBA PNG. Throws on error.
   void write_png(const doc::Image* image, const std::string& filename);

@@ -18,7 +18,10 @@ function check(cond, msg) {
 
 // Minimal decoder for 8-bit RGBA, non-interlaced PNGs (what TriSprite writes).
 function readPng(file) {
-  const buf = fs.readFileSync(file);
+  return decodePng(fs.readFileSync(file), file);
+}
+
+function decodePng(buf, file) {
   let pos = 8, width, height, idat = [];
   while (pos < buf.length) {
     const len = buf.readUInt32BE(pos);
@@ -145,7 +148,95 @@ for (const f of files) {
   check(sharedMesh.indices.length === mesh.indices.length, name + ': shared mesh face count');
   check(sharedMesh.positions.length <= mesh.positions.length, name + ': shared mesh has fewer vertices');
 
-  // 4. Edge neighbours share exactly two vertices.
+  // 4. SVG export: with the even-odd rule, the centroid of every cell
+  //    is inside exactly one path, of the cell's color.
+  {
+    const svg = fs.readFileSync(path.join(dir, name + '.svg'), 'utf8');
+    const paths = [...svg.matchAll(/<path fill="#([0-9a-f]{6})"(?: fill-opacity="([\d.]+)")?[^>]* d="([^"]+)"/g)].map(m => ({
+      rgb: [0, 2, 4].map(k => parseInt(m[1].substr(k, 2), 16)),
+      alpha: m[2] === undefined ? 255 : Math.round(parseFloat(m[2]) * 255),
+      loops: m[3].split('Z').filter(t => t.trim()).map(t => t.replace(/[ML]/g, ' ').trim().split(/\s+/).map(Number))
+                 .map(nums => nums.reduce((acc, v, k) => (k % 2 ? acc[acc.length - 1].push(v) : acc.push([v]), acc), [])),
+    }));
+    const inside = (loops, q) => {
+      let r = false;
+      for (const loop of loops)
+        for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+          const a = loop[i], b = loop[j];
+          if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r;
+        }
+      return r;
+    };
+    let svgOk = true;
+    for (let y = 0; y < model.height; ++y)
+      for (let x = 0; x < model.width; ++x) {
+        const c = composed.get(x + ',' + y);
+        const vs = T.cellVertices(model, x, y).map(([i, j]) => T.vertexToWorld(model, i, j));
+        const q = [vs.reduce((s, v) => s + v[0], 0) / vs.length, vs.reduce((s, v) => s + v[1], 0) / vs.length];
+        const hits = paths.filter(p => inside(p.loops, q));
+        if (!c) { if (hits.length) svgOk = false; continue; }
+        if (hits.length !== 1 || hits[0].alpha !== c[3] || hits[0].rgb.some((v, k) => v !== c[k])) svgOk = false;
+      }
+    check(svgOk, name + ': SVG paths cover exactly the cells, with their colors');
+  }
+
+  // 5. glTF export: the same triangles and colors as buildMesh (after
+  //    the centre origin and Y-up flip). Colors come from the palette
+  //    texture: the texel under each vertex UV.
+  {
+    const gltf = JSON.parse(fs.readFileSync(path.join(dir, name + '.gltf'), 'utf8'));
+    const faces = mesh.indices.length / 3;
+    if (faces === 0) {
+      check(!gltf.meshes, name + ': empty frame gives no glTF mesh');
+    } else {
+      const buf = Buffer.from(gltf.buffers[0].uri.split(',')[1], 'base64');
+      check(buf.length === gltf.buffers[0].byteLength, name + ': glTF buffer length');
+      const prim = gltf.meshes[0].primitives[0];
+      const view = acc => {
+        const a = gltf.accessors[acc], bv = gltf.bufferViews[a.bufferView];
+        const n = a.count * { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+        const dv = new DataView(buf.buffer, buf.byteOffset + bv.byteOffset, bv.byteLength);
+        return Array.from({ length: n }, (_, k) => a.componentType === 5126 ? dv.getFloat32(k * 4, true) : dv.getUint32(k * 4, true));
+      };
+      const pos = view(prim.attributes.POSITION), uv = view(prim.attributes.TEXCOORD_0), idx = view(prim.indices);
+      const img = gltf.images[gltf.textures[gltf.materials[prim.material].pbrMetallicRoughness.baseColorTexture.index].source];
+      const ibv = gltf.bufferViews[img.bufferView];
+      const tex = decodePng(buf.subarray(ibv.byteOffset, ibv.byteOffset + ibv.byteLength), name + ' palette');
+      const sampler = gltf.samplers[gltf.textures[0].sampler];
+      check(sampler.minFilter === 9728 && sampler.magFilter === 9728, name + ': palette uses nearest filtering');
+      const texel = v => {
+        const tx = uv[v * 2] * tex.width, ty = uv[v * 2 + 1] * tex.height;
+        // UVs are texel centres, so filtering never mixes colors.
+        if (Math.abs(tx - Math.floor(tx) - 0.5) > 1e-4 || Math.abs(ty - Math.floor(ty) - 0.5) > 1e-4) return null;
+        const o = (Math.floor(ty) * tex.width + Math.floor(tx)) * 4;
+        return Array.from(tex.data.subarray(o, o + 4));
+      };
+      const b = model.doc.geometry.bounds;   // exact world size
+      const ww = b ? b.width : model.width, wh = b ? b.height : model.height;
+      const key = (pts, c) => pts.map(p => p.map(v => v.toFixed(3)).join(',')).sort().join(';') + '|' + (c ? c.join(',') : 'bad-uv');
+      const expected = new Map();
+      for (let f = 0; f < faces; ++f) {
+        const pts = [0, 1, 2].map(k => { const v = mesh.indices[f * 3 + k]; return [mesh.positions[v * 2] - ww / 2, wh / 2 - mesh.positions[v * 2 + 1]]; });
+        const c = mesh.faceColors[f];
+        const k = key(pts, c);
+        expected.set(k, (expected.get(k) || 0) + 1);
+      }
+      let meshOk = idx.length === mesh.indices.length, ccw = true;
+      for (let f = 0; f < idx.length / 3 && meshOk; ++f) {
+        const pts = [0, 1, 2].map(k => [pos[idx[f * 3 + k] * 3], pos[idx[f * 3 + k] * 3 + 1]]);
+        const cs = [0, 1, 2].map(k => texel(idx[f * 3 + k]));
+        const same = cs.every(c => c && cs[0] && c.join() === cs[0].join());
+        const k = key(pts, same ? cs[0] : null);
+        if (!expected.get(k)) meshOk = false; else expected.set(k, expected.get(k) - 1);
+        const [a, b, c] = pts;
+        if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 0) ccw = false;
+      }
+      check(meshOk, name + ': glTF triangles and colors match the reference mesh');
+      check(ccw, name + ': glTF faces are counter-clockwise (front faces towards +Z)');
+    }
+  }
+
+  // 6. Edge neighbours share exactly two vertices.
   for (const key of composed.keys()) {
     const [x, y] = key.split(',').map(Number);
     const mine = new Set(T.cellVertices(model, x, y).map(v => v.join(',')));
@@ -156,7 +247,7 @@ for (const f of files) {
   }
 }
 
-// 5. Individually addressable trixels: changing one cell changes only its pixels.
+// 7. Individually addressable trixels: changing one cell changes only its pixels.
 {
   const model = T.load(fs.readFileSync(path.join(dir, 'hexagon.json'), 'utf8'));
   const before = T.rasterize(model, 0, 10);

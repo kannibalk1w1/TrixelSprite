@@ -14,11 +14,13 @@
 #include "app/document.h"
 #include "app/file_selector.h"
 #include "base/path.h"
+#include "base/string.h"
 #include "doc/site.h"
 #include "doc/sprite.h"
 #include "export_trixel_png.xml.h"
 #include "trisprite/cells_json.h"
 #include "trisprite/raster_export.h"
+#include "trisprite/vector_export.h"
 #include "ui/alert.h"
 
 #include <cstdlib>
@@ -47,12 +49,15 @@ static int ask_render_scale(const doc::Sprite* sprite, const char* title, const 
   return lastScale = std::max(1, std::min(4096, window.scale()->textInt()));
 }
 
-// Exports the active sprite as engine-independent cell JSON, or as a
-// rendered PNG at a chosen scale (see FILE_FORMAT.md §4 and §5).
+// Exports the active sprite as engine-independent cell JSON, a rendered
+// PNG at a chosen scale, an SVG, or a mesh (OBJ, glTF, GLB). See
+// FILE_FORMAT.md §4 to §6.
 class ExportTrixelCommand : public Command {
 public:
-  ExportTrixelCommand(const char* id, const char* name, bool png)
-    : Command(id, name, CmdRecordableFlag), m_png(png) { }
+  enum class Kind { Json, Png, Svg, Mesh };
+
+  ExportTrixelCommand(const char* id, const char* name, Kind kind)
+    : Command(id, name, CmdRecordableFlag), m_kind(kind), m_png(kind == Kind::Png) { }
   Command* clone() const override { return new ExportTrixelCommand(*this); }
 
 protected:
@@ -79,6 +84,7 @@ protected:
   void onExecute(Context* context) override;
 
 private:
+  Kind m_kind;
   bool m_png;
   std::string m_filename;
   int m_scale = 0;
@@ -105,10 +111,16 @@ void ExportTrixelCommand::onExecute(Context* context)
   if (filename.empty()) {
     if (!ui)
       return;
-    std::string initial = base::replace_extension(document->filename(), m_png ? "png": "json");
-    filename = app::show_file_selector(m_png ? "Export Rendered PNG": "Export Cell Data (JSON)",
-                                       initial, m_png ? "png": "json",
-                                       FileSelectorType::Save);
+    const char* ext = "json";
+    const char* exts = "json";
+    switch (m_kind) {
+      case Kind::Png: ext = exts = "png"; break;
+      case Kind::Svg: ext = exts = "svg"; break;
+      case Kind::Mesh: ext = "glb"; exts = "glb,gltf,obj"; break;
+      default: break;
+    }
+    std::string initial = base::replace_extension(document->filename(), ext);
+    filename = app::show_file_selector(friendlyName(), initial, exts, FileSelectorType::Save);
     if (filename.empty())
       return;
   }
@@ -119,8 +131,22 @@ void ExportTrixelCommand::onExecute(Context* context)
       trisprite::write_png(img.get(), filename);
     }
     else {
+      std::string data;
+      if (m_kind == Kind::Svg)
+        data = trisprite::export_svg(sprite, frame);
+      else if (m_kind == Kind::Mesh) {
+        const std::string ext = base::string_to_lower(base::get_file_extension(filename));
+        if (ext == "obj")
+          data = trisprite::export_obj(sprite, frame);
+        else if (ext == "gltf" || ext == "glb")
+          data = trisprite::export_gltf(sprite, frame, ext == "glb");
+        else
+          throw std::runtime_error("Use a .glb, .gltf or .obj file name");
+      }
+      else
+        data = trisprite::export_cells_json(sprite);
       std::ofstream f(filename, std::ios::binary | std::ios::trunc);
-      f << trisprite::export_cells_json(sprite);
+      f << data;
       if (!f)
         throw std::runtime_error("Cannot write the file");
     }
@@ -186,12 +212,22 @@ Command* CommandFactory::createRenderToPixelSpriteCommand()
 
 Command* CommandFactory::createExportTrixelPngCommand()
 {
-  return new ExportTrixelCommand("ExportTrixelPng", "Export Rendered PNG", true);
+  return new ExportTrixelCommand("ExportTrixelPng", "Export Rendered PNG", ExportTrixelCommand::Kind::Png);
+}
+
+Command* CommandFactory::createExportTrixelSvgCommand()
+{
+  return new ExportTrixelCommand("ExportTrixelSvg", "Export SVG", ExportTrixelCommand::Kind::Svg);
+}
+
+Command* CommandFactory::createExportTrixelMeshCommand()
+{
+  return new ExportTrixelCommand("ExportTrixelMesh", "Export Mesh (glTF/OBJ)", ExportTrixelCommand::Kind::Mesh);
 }
 
 Command* CommandFactory::createExportTrixelJsonCommand()
 {
-  return new ExportTrixelCommand("ExportTrixelJson", "Export Cell Data (JSON)", false);
+  return new ExportTrixelCommand("ExportTrixelJson", "Export Cell Data (JSON)", ExportTrixelCommand::Kind::Json);
 }
 
 } // namespace app

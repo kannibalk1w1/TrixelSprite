@@ -44,15 +44,21 @@ gfx::Size raster_size(const Sprite* sprite, int scale)
   return proj.canvasSize(sprite->width(), sprite->height());
 }
 
+ImageRef compose_frame(const Sprite* sprite, frame_t frame)
+{
+  ImageRef cells(Image::create(IMAGE_RGB, sprite->width(), sprite->height()));
+  clear_image(cells.get(), 0);
+  render::Render().renderSprite(cells.get(), sprite, frame);
+  return cells;
+}
+
 ImageRef render_frame(const Sprite* sprite, frame_t frame, int scale)
 {
   if (scale < 1)
     throw std::runtime_error("Scale must be 1 or more");
 
   // 1. Compose all visible layers in cell space (one color per cell).
-  ImageRef cells(Image::create(IMAGE_RGB, sprite->width(), sprite->height()));
-  clear_image(cells.get(), 0);
-  render::Render().renderSprite(cells.get(), sprite, frame);
+  ImageRef cells = compose_frame(sprite, frame);
 
   // 2. Draw the cells at the requested scale.
   render::Projection proj(render::Zoom(scale, 1), sprite->cellShape());
@@ -239,14 +245,10 @@ SpriteSheet render_sheet(const Sprite* sprite, int scale, int columns,
   return sheet;
 }
 
-void write_png(const Image* image, const std::string& filename)
+std::vector<uint8_t> encode_png(const Image* image)
 {
   if (image->pixelFormat() != IMAGE_RGB)
-    throw std::runtime_error("write_png needs an RGB image");
-
-  std::unique_ptr<FILE, int(*)(FILE*)> f(std::fopen(filename.c_str(), "wb"), &std::fclose);
-  if (!f)
-    throw std::runtime_error("Cannot open \"" + filename + "\" for writing");
+    throw std::runtime_error("encode_png needs an RGB image");
 
   png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
   png_infop info = (png ? png_create_info_struct(png): nullptr);
@@ -254,12 +256,18 @@ void write_png(const Image* image, const std::string& filename)
     png_destroy_write_struct(&png, &info);
     throw std::runtime_error("Cannot create PNG writer");
   }
+  std::vector<uint8_t> out;
   if (setjmp(png_jmpbuf(png))) {
     png_destroy_write_struct(&png, &info);
-    throw std::runtime_error("Error writing \"" + filename + "\"");
+    throw std::runtime_error("Error encoding PNG");
   }
 
-  png_init_io(png, f.get());
+  png_set_write_fn(png, &out,
+    [](png_structp p, png_bytep data, png_size_t size) {
+      auto* v = static_cast<std::vector<uint8_t>*>(png_get_io_ptr(p));
+      v->insert(v->end(), data, data + size);
+    },
+    [](png_structp) { });
   png_set_IHDR(png, info, image->width(), image->height(), 8,
                PNG_COLOR_TYPE_RGB_ALPHA, PNG_INTERLACE_NONE,
                PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
@@ -278,6 +286,17 @@ void write_png(const Image* image, const std::string& filename)
   }
   png_write_end(png, info);
   png_destroy_write_struct(&png, &info);
+  return out;
+}
+
+void write_png(const Image* image, const std::string& filename)
+{
+  const std::vector<uint8_t> data = encode_png(image);
+  std::unique_ptr<FILE, int(*)(FILE*)> f(std::fopen(filename.c_str(), "wb"), &std::fclose);
+  if (!f)
+    throw std::runtime_error("Cannot open \"" + filename + "\" for writing");
+  if (std::fwrite(data.data(), 1, data.size(), f.get()) != data.size())
+    throw std::runtime_error("Error writing \"" + filename + "\"");
 }
 
 } // namespace trisprite

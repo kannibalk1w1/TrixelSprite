@@ -1,0 +1,60 @@
+{
+  "asset": {"version":"2.0", "generator":"TriSprite"},
+  "extensionsUsed": ["KHR_materials_unlit"],
+  "scene": 0,
+  "scenes": [
+    {"nodes":[0]}
+  ],
+  "nodes": [
+    {
+      "name": "trisprite",
+      "mesh": 0,
+      "extras": {"cellShape":"triangle", "width":8, "height":6, "frame":0}
+    }
+  ],
+  "meshes": [
+    {
+      "name": "trisprite",
+      "primitives": [
+        {
+          "attributes": {"POSITION":0, "TEXCOORD_0":1},
+          "indices": 2,
+          "material": 0,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "TriSprite palette",
+      "pbrMetallicRoughness": {"baseColorFactor":[1, 1, 1, 1], "baseColorTexture":{"index":0}, "metallicFactor":0, "roughnessFactor":1},
+      "doubleSided": true,
+      "alphaMode": "OPAQUE",
+      "extensions": {"KHR_materials_unlit":{}}
+    }
+  ],
+  "textures": [
+    {"sampler":0, "source":0}
+  ],
+  "samplers": [
+    {"magFilter":9728, "minFilter":9728, "wrapS":33071, "wrapT":33071}
+  ],
+  "images": [
+    {"name":"palette", "bufferView":3, "mimeType":"image/png"}
+  ],
+  "accessors": [
+    {"bufferView":0, "componentType":5126, "count":56, "type":"VEC3", "min":[-4.5, -5.1961522102355957, 0], "max":[4.5, 5.1961522102355957, 0]},
+    {"bufferView":1, "componentType":5126, "count":56, "type":"VEC2"},
+    {"bufferView":2, "componentType":5125, "count":72, "type":"SCALAR"}
+  ],
+  "bufferViews": [
+    {"buffer":0, "byteOffset":0, "byteLength":672, "target":34962},
+    {"buffer":0, "byteOffset":672, "byteLength":448, "target":34962},
+    {"buffer":0, "byteOffset":1120, "byteLength":288, "target":34963},
+    {"buffer":0, "byteOffset":1408, "byteLength":74}
+  ],
+  "buffers": [
+    {"byteLength":1482, "uri":"data:application/octet-stream;base64,AABgwOFGpkAAAAAAAACQwNezXUAAAAAAAAAgwNezXUAAAAAAAABgwOFGpkAAAAAAAAAgwNezXUAAAAAAAADAv+FGpkAAAAAAAADAv+FGpkAAAAAAAAAAv9ezXUAAAAAAAAAAv9ezXUAAAAAAAAAAP+FGpkAAAAAAAAAAP+FGpkAAAAAAAADAP9ezXUAAAAAAAADAP9ezXUAAAAAAAAAgQOFGpkAAAAAAAAAgQOFGpkAAAAAAAABgQNezXUAAAAAAAABgQNezXUAAAAAAAACQQOFGpkAAAAAAAACQwNezXUAAAAAAAABgwNez3T8AAAAAAAAgQNez3T8AAAAAAACQQNez3T8AAAAAAABgwNez3T8AAAAAAACQwAAAAAAAAAAAAAAgwAAAAAAAAAAAAAAgQNez3T8AAAAAAABgQAAAAAAAAAAAAACQQNez3T8AAAAAAACQwAAAAAAAAAAAAABgwNez3b8AAAAAAAAgwAAAAAAAAAAAAABgQAAAAAAAAAAAAAAgQNez3b8AAAAAAACQQNez3b8AAAAAAABgwNez3b8AAAAAAACQwNezXcAAAAAAAAAgwNezXcAAAAAAAAAgQNez3b8AAAAAAABgQNezXcAAAAAAAACQQNez3b8AAAAAAACQwNezXcAAAAAAAABgwOFGpsAAAAAAAAAgwNezXcAAAAAAAABgwOFGpsAAAAAAAADAv+FGpsAAAAAAAADAv+FGpsAAAAAAAAAAv9ezXcAAAAAAAAAAv9ezXcAAAAAAAAAAP+FGpsAAAAAAAAAAP+FGpsAAAAAAAADAP9ezXcAAAAAAAADAP9ezXcAAAAAAAAAgQOFGpsAAAAAAAAAgQOFGpsAAAAAAAABgQNezXcAAAAAAAACQQOFGpsAAAAAAAACAPgAAAD8AAIA+AAAAPwAAgD4AAAA/AABAPwAAAD8AAEA/AAAAPwAAQD8AAAA/AACAPgAAAD8AAIA+AAAAPwAAQD8AAAA/AABAPwAAAD8AAIA+AAAAPwAAgD4AAAA/AABAPwAAAD8AAEA/AAAAPwAAgD4AAAA/AACAPgAAAD8AAEA/AAAAPwAAQD8AAAA/AABAPwAAAD8AAEA/AAAAPwAAgD4AAAA/AACAPgAAAD8AAIA+AAAAPwAAgD4AAAA/AACAPgAAAD8AAEA/AAAAPwAAQD8AAAA/AABAPwAAAD8AAEA/AAAAPwAAQD8AAAA/AABAPwAAAD8AAIA+AAAAPwAAgD4AAAA/AACAPgAAAD8AAIA+AAAAPwAAgD4AAAA/AACAPgAAAD8AAEA/AAAAPwAAQD8AAAA/AABAPwAAAD8AAEA/AAAAPwAAQD8AAAA/AABAPwAAAD8AAIA+AAAAPwAAgD4AAAA/AABAPwAAAD8AAEA/AAAAPwAAgD4AAAA/AACAPgAAAD8AAEA/AAAAPwAAQD8AAAA/AACAPgAAAD8AAIA+AAAAPwAAQD8AAAA/AACAPgAAAD8AAIA+AAAAPwAAAAABAAAAAgAAAAMAAAAEAAAABQAAAAYAAAACAAAABwAAAAUAAAAIAAAACQAAAAoAAAAHAAAACwAAAAkAAAAMAAAADQAAAA4AAAALAAAADwAAAA0AAAAQAAAAEQAAABIAAAATAAAABAAAAA8AAAAUAAAAFQAAABYAAAAXAAAAGAAAABkAAAAaAAAAGwAAABwAAAAdAAAAHgAAAB8AAAAgAAAAIQAAACIAAAAjAAAAJAAAACUAAAAmAAAAJwAAACgAAAApAAAAKgAAACQAAAArAAAALAAAACoAAAAtAAAALgAAAC8AAAAsAAAAMAAAAC4AAAAxAAAAMgAAADMAAAAwAAAANAAAADIAAAA1AAAAJgAAADYAAAA0AAAANwAAAIlQTkcNChoKAAAADUlIRFIAAAACAAAAAQgGAAAA9CJ/igAAABFJREFUCJlj0Nhi818j4M5/ABDfBGtesDCrAAAAAElFTkSuQmCC"}
+  ]
+}

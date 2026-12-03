@@ -18,6 +18,7 @@
 #include "trisprite/fixtures.h"
 #include "trisprite/native_format.h"
 #include "trisprite/raster_export.h"
+#include "trisprite/vector_export.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -39,6 +40,9 @@ int usage()
     "  trisprite-cli export-png FILE.trixel OUT.png [--scale N] [--frame F]\n"
     "  trisprite-cli export-sheet FILE.trixel OUT.png [--scale N] [--columns C]\n"
     "      (also writes OUT.json: frames, durations, tags; Aseprite array layout)\n"
+    "  trisprite-cli export-svg FILE.trixel OUT.svg [--scale N] [--frame F] [--cells] [--no-seam-stroke]\n"
+    "  trisprite-cli export-mesh FILE.trixel OUT.(obj|gltf|glb) [--frame F] [--unit U] [--origin top-left] [--vertex-colors]\n"
+    "      (--unit: output units per half triangle edge, default 1)\n"
     "  trisprite-cli resave FILE.trixel OUT.trixel\n"
     "  trisprite-cli make-fixtures DIR [--scale N]\n"
     "\n"
@@ -61,6 +65,35 @@ int intOption(int argc, char** argv, const char* name, int def)
     if (std::strcmp(argv[i], name) == 0)
       return std::atoi(argv[i+1]);
   return def;
+}
+
+double doubleOption(int argc, char** argv, const char* name, double def)
+{
+  for (int i=0; i+1<argc; ++i)
+    if (std::strcmp(argv[i], name) == 0)
+      return std::atof(argv[i+1]);
+  return def;
+}
+
+const char* stringOption(int argc, char** argv, const char* name, const char* def)
+{
+  for (int i=0; i+1<argc; ++i)
+    if (std::strcmp(argv[i], name) == 0)
+      return argv[i+1];
+  return def;
+}
+
+bool flag(int argc, char** argv, const char* name)
+{
+  for (int i=0; i<argc; ++i)
+    if (std::strcmp(argv[i], name) == 0)
+      return true;
+  return false;
+}
+
+bool endsWith(const std::string& s, const std::string& end)
+{
+  return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
 }
 
 int info(const std::string& fn)
@@ -121,6 +154,40 @@ int main(int argc, char** argv)
       return 0;
     }
 
+    if (cmd == "export-svg" && argc >= 4) {
+      auto spr = load_native_file(argv[2]);
+      SvgOptions opts;
+      opts.scale = intOption(argc, argv, "--scale", 16);
+      opts.mergeRegions = !flag(argc, argv, "--cells");
+      opts.seamStroke = !flag(argc, argv, "--no-seam-stroke");
+      writeText(argv[3], export_svg(spr.get(), intOption(argc, argv, "--frame", 0), opts));
+      return 0;
+    }
+
+    if (cmd == "export-mesh" && argc >= 4) {
+      auto spr = load_native_file(argv[2]);
+      const std::string out = argv[3];
+      const int frame = intOption(argc, argv, "--frame", 0);
+      MeshOptions opts;
+      opts.scale = doubleOption(argc, argv, "--unit", 1.0);
+      const std::string origin = stringOption(argc, argv, "--origin", "center");
+      if (origin != "center" && origin != "top-left")
+        throw std::runtime_error("--origin must be center or top-left");
+      opts.centerPivot = (origin == "center");
+      opts.gltfVertexColors = flag(argc, argv, "--vertex-colors");
+      if (!(opts.scale > 0))
+        throw std::runtime_error("--unit must be more than 0");
+      if (endsWith(out, ".obj"))
+        writeText(out, export_obj(spr.get(), frame, opts));
+      else if (endsWith(out, ".glb"))
+        writeText(out, export_gltf(spr.get(), frame, true, opts));
+      else if (endsWith(out, ".gltf"))
+        writeText(out, export_gltf(spr.get(), frame, false, opts));
+      else
+        throw std::runtime_error("Mesh file must end with .obj, .gltf or .glb");
+      return 0;
+    }
+
     if (cmd == "resave" && argc >= 4) {
       auto spr = load_native_file(argv[2]);
       save_native_file(spr.get(), argv[3]);
@@ -138,8 +205,13 @@ int main(int argc, char** argv)
         writeText(base + ".json", export_cells_json(fx.sprite.get()));
         auto img = render_frame(fx.sprite.get(), 0, scale);
         write_png(img.get(), base + ".png");
+        writeText(base + ".svg", export_svg(fx.sprite.get(), 0));
+        writeText(base + ".gltf", export_gltf(fx.sprite.get(), 0, false));
         index += "| `" + fx.name + "` | " + fx.description + " |\n";
       }
+      index += "\nEach fixture has: `.trixel` (native), `.json` (cells export), "
+               "`.png` (frame 0, scale " + std::to_string(scale) + "), `.svg` (frame 0, merged "
+               "regions) and `.gltf` (frame 0 mesh, centre origin, unit 1).\n";
       writeText(dir + "/README.md", index);
       return 0;
     }

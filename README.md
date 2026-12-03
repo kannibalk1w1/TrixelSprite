@@ -10,13 +10,13 @@ Conventional pixel sprites keep working as in LibreSprite.
 
 ![Trixel canvas with grid](docs/trisprite/m1-trixel-canvas.png)
 
-**Status: early development (milestone M2).** You can:
+**Status: early development (milestones M0–M4 done, M5 in progress).** You can:
 - create pixel, trixel or hexel sprites (*File › New › Sprite Type*);
-- draw with edge-connected strokes, erase, pick colours, undo/redo, zoom, and
-  show the cell grid (*View › Show › Pixel Grid*);
+- draw with edge-connected strokes, lattice brushes, flood fill, selections,
+  symmetry (mirror, 3× and 6× rotation), and flip/rotate by 60° steps;
 - save and reopen losslessly as `.trixel`;
-- export rendered PNGs at any scale, or engine-independent cell JSON
-  (*File › Export …*).
+- export rendered PNGs at any scale, sprite sheets, engine-independent cell
+  JSON, SVG, and meshes as glTF/GLB or OBJ (*File › Export …*).
 
 Tools for pipelines:
 - `trisprite-cli` (export, render, inspect);

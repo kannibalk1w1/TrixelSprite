@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 4 4">
+<!-- TriSprite square sprite 4x4, frame 0 -->
+<g fill-rule="evenodd">
+<path fill="#dc2828" stroke="#dc2828" stroke-width="0.05" stroke-linejoin="round" d="M0 0 L0 1 L1 1 L1 0Z"/>
+<path fill="#2850dc" stroke="#2850dc" stroke-width="0.05" stroke-linejoin="round" d="M3 3 L3 4 L4 4 L4 3Z"/>
+</g>
+</svg>

@@ -109,10 +109,13 @@ Order matters. Each item is a separate commit.
   triangle centroids and edge midpoints. (Moves already snap to lattice
   translations, see M3.)
 
-## M5 — Game development integration ⬜
+## M5 — Game development integration 🔶 (in progress)
 
-- SVG export (native triangles, optional merging of same-colour regions).
-- Mesh export (OBJ/glTF with vertex colours).
+- ✅ SVG export: exact triangles, merged same-colour regions (even-odd
+  paths) or one path per cell, seam stroke. CLI and File menu.
+- ✅ Mesh export: glTF 2.0 / GLB with an exact palette texture (or vertex
+  colours), and OBJ with vertex colours. CLI and File menu. Checked with
+  Godot 4.7's glTF importer.
 - Godot 4 importer: raster, native 2D mesh, 3D mesh and dynamic per-trixel
   backends.
 

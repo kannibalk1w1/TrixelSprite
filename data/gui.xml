@@ -528,6 +528,8 @@
         <item command="ExportSpriteSheet" text="&amp;Export Sprite Sheet" />
         <item command="ExportTrixelPng" text="Export &amp;Rendered PNG..." />
         <item command="ExportTrixelJson" text="Export Cell &amp;Data (JSON)..." />
+        <item command="ExportTrixelSvg" text="Export S&amp;VG..." />
+        <item command="ExportTrixelMesh" text="Export &amp;Mesh (glTF/OBJ)..." />
         <item command="RepeatLastExport" text="Repeat &amp;Last Export" />
         <separator />
         <item command="Exit" text="E&amp;xit" />

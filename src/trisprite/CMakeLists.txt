@@ -5,7 +5,8 @@ add_library(trisprite-lib
   cells_json.cpp
   fixtures.cpp
   native_format.cpp
-  raster_export.cpp)
+  raster_export.cpp
+  vector_export.cpp)
 
 target_include_directories(trisprite-lib PRIVATE
   ${CMAKE_SOURCE_DIR}/third_party/delta)

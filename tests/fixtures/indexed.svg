@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="83.138439" viewBox="0 0 7 5.196152">
+<!-- TriSprite triangle sprite 6x3, frame 0 -->
+<g fill-rule="evenodd">
+<path fill="#b9c709" stroke="#b9c709" stroke-width="0.05" stroke-linejoin="round" d="M4 1.732051 L5 3.464102 L6 1.732051Z"/>
+<path fill="#255b35" stroke="#255b35" stroke-width="0.05" stroke-linejoin="round" d="M0 1.732051 L1 3.464102 L2 1.732051Z"/>
+<path fill="#de223e" stroke="#de223e" stroke-width="0.05" stroke-linejoin="round" d="M5 3.464102 L6 1.732051 L7 3.464102Z"/>
+<path fill="#4ab66a" stroke="#4ab66a" stroke-width="0.05" stroke-linejoin="round" d="M1 3.464102 L2 1.732051 L3 3.464102Z"/>
+<path fill="#6f119f" stroke="#6f119f" stroke-width="0.05" stroke-linejoin="round" d="M2 1.732051 L3 3.464102 L4 1.732051Z"/>
+<path fill="#946cd4" stroke="#946cd4" stroke-width="0.05" stroke-linejoin="round" d="M3 3.464102 L4 1.732051 L5 3.464102Z"/>
+</g>
+</svg>
