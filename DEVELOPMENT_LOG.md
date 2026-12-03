@@ -3,6 +3,23 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M4.4 lattice symmetry
+
+- `doc::compose` and `doc::symmetry_group`. Tests: composition matches
+  applying twice for all 144 pairs; group sizes 1, 2, 2, 3, 6, 4, 6, 12.
+- `app::tools::LatticeSymmetry` with `groupForMode` and `centerFor`. New
+  modes `ROTATIONAL_120` and `ROTATIONAL_60` with "3×" and "6×" buttons in
+  the context bar.
+- Fixed while testing: the symmetry guides were placed with square-pixel
+  zoom (pre-existing code) and did not show the snapped centre. Guides and
+  the rotation handle now use the lattice centre, and diagonal guides follow
+  the 60° lattice lines.
+- UI:
+  - 6× symmetry with one click gave 6 cells. Python checked, with plain
+    floating-point geometry, that they are closed under a 60° rotation about
+    vertex (8,5).
+  - Horizontal + 45° gave a 12-fold rosette, with guides through the centre.
+
 ## 2026-12-03 — M4.3 selection outlines on cell edges
 
 - `doc::region_outline()` gives the lattice edges between selected and

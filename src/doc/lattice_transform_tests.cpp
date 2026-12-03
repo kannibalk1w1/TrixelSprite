@@ -178,6 +178,32 @@ TEST(LatticeTransform, ImageRoundTrip)
   }
 }
 
+TEST(LatticeTransform, ComposeMatchesApplyingTwice)
+{
+  const Point c(3, 2);
+  for (auto& a : allTransforms(c))
+    for (auto& b : allTransforms(c))
+      for (int j=-3; j<=3; ++j)
+        for (int i=-3; i<=4; ++i) {
+          if (((i + j) & 1) == 0) continue;
+          ASSERT_EQ(transform_vertex(a, transform_vertex(b, Point(i, j))),
+                    transform_vertex(compose(a, b), Point(i, j)));
+        }
+}
+
+TEST(LatticeTransform, SymmetryGroups)
+{
+  auto t = [](int r, bool m) { LatticeTransform x; x.rotation = r; x.mirror = m; return x; };
+  EXPECT_EQ(1u, symmetry_group({}).size());
+  EXPECT_EQ(2u, symmetry_group({ t(0, true) }).size());           // mirror
+  EXPECT_EQ(2u, symmetry_group({ t(3, false) }).size());          // 180
+  EXPECT_EQ(3u, symmetry_group({ t(2, false) }).size());          // 3-way
+  EXPECT_EQ(6u, symmetry_group({ t(1, false) }).size());          // 6-way
+  EXPECT_EQ(4u, symmetry_group({ t(0, true), t(3, true) }).size()); // two perpendicular mirrors
+  EXPECT_EQ(6u, symmetry_group({ t(0, true), t(2, false) }).size()); // D3
+  EXPECT_EQ(12u, symmetry_group({ t(0, true), t(1, false) }).size()); // D6
+}
+
 int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);

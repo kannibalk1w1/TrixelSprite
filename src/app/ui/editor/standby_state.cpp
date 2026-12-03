@@ -10,6 +10,7 @@
 #endif
 
 #include "app/ui/editor/standby_state.h"
+#include "app/tools/symmetry.h"
 
 #include "app/app.h"
 #include "app/color_picker.h"
@@ -804,6 +805,10 @@ bool StandbyState::Decorator::getSymmetryHandles(Editor* editor, SymmetryHandles
     // (xAxis, yAxis), so their guide lines always cross there.
     gfx::Point origin = editor->editorToScreen(
       gfx::Point(spriteBounds.x + symmetry.xAxis(), spriteBounds.y + symmetry.yAxis()));
+    // Trixel/hexel sprites rotate about the snapped lattice centre.
+    if (!editor->sprite()->isSquare())
+      origin = editor->trixelVertexToScreen(tools::LatticeSymmetry::centerFor(
+        editor->sprite()->cellShape(), mode, symmetry.xAxis(), symmetry.yAxis()));
 
     if (mode & (int)app::gen::SymmetryMode::DIAGONAL_45) {
       if (clip_diagonal_symmetry_line(origin, -1, diagonalClipRect, pt1, pt2)) {
@@ -832,7 +837,9 @@ bool StandbyState::Decorator::getSymmetryHandles(Editor* editor, SymmetryHandles
     // point (unlike rotational-180's crosshair marker, both share the same
     // single-handle idea), so drag it as one handle rather than as separate
     // horizontal/vertical line handles.
-    if (mode & (int)app::gen::SymmetryMode::ROTATIONAL_90) {
+    if (mode & ((int)app::gen::SymmetryMode::ROTATIONAL_90 |
+                (int)app::gen::SymmetryMode::ROTATIONAL_120 |
+                (int)app::gen::SymmetryMode::ROTATIONAL_60)) {
       handles.push_back(
         SymmetryHandle(gfx::Rect(origin.x-part->width()/2, origin.y-part->height()/2, part->width(), part->height()), Axis::ROTATIONAL_90));
     }

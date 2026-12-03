@@ -46,6 +46,39 @@ LatticeTransform mirror_top_bottom(const gfx::Point& center)
   return t;
 }
 
+LatticeTransform compose(const LatticeTransform& a, const LatticeTransform& b)
+{
+  // a = R^ra M^ma, b = R^rb M^mb, and M R^k = R^-k M.
+  LatticeTransform r;
+  r.center = a.center;
+  r.mirror = (a.mirror != b.mirror);
+  r.rotation = (((a.rotation + (a.mirror ? -b.rotation: b.rotation)) % 6) + 6) % 6;
+  return r;
+}
+
+std::vector<LatticeTransform> symmetry_group(const std::vector<LatticeTransform>& generators)
+{
+  std::vector<LatticeTransform> group;
+  LatticeTransform id;
+  if (!generators.empty())
+    id.center = generators[0].center;
+  group.push_back(id);
+  auto contains = [&](const LatticeTransform& t) {
+    for (auto& g : group)
+      if (g.mirror == t.mirror && ((g.rotation - t.rotation) % 6 + 6) % 6 == 0)
+        return true;
+    return false;
+  };
+  for (size_t i=0; i<group.size(); ++i)
+    for (auto g : generators) {
+      g.rotation = ((g.rotation % 6) + 6) % 6;
+      LatticeTransform c = compose(g, group[i]);
+      if (!contains(c))
+        group.push_back(c);
+    }
+  return group;
+}
+
 LatticeTransform inverse(const LatticeTransform& t)
 {
   LatticeTransform r = t;

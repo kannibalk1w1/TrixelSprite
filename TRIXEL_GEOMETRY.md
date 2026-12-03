@@ -130,6 +130,29 @@ Tests compare every vertex, trixel centroid and hexel centre with a
 floating-point rotation of world coordinates. A mutation that flips the
 rotation direction is caught.
 
+### Symmetry painting
+
+`app::tools::LatticeSymmetry` sends every painted cell through each
+transform of a symmetry group (`doc::symmetry_group`, built from the chosen
+generators). Mode mapping on trixel/hexel sprites:
+
+| Mode | Lattice transform (about the centre vertex) |
+|------|---------------------------------------------|
+| Horizontal | left-right mirror |
+| Vertical | top-bottom mirror |
+| 45° / −45° | mirrors along the "/" and "\" lattice lines (60°/120°) |
+| 180° (and 90°) | 2-way rotation |
+| 3× | 3-way rotation (120°) |
+| 6× | 6-way rotation (60°) |
+
+Combined mirrors generate their group. For example, the vertical mirror
+plus the "/" mirror give all 12 symmetries.
+
+The centre is the symmetry point `(x, y)`. If `x + y` is even it moves by
+one row (or one column when only the top-bottom mirror is active). For
+hexels it is the nearest hexel centre (`LatticeSymmetry::centerFor`).
+Guides and the rotation handle use the same centre.
+
 ### Valid rotation centres
 
 - **Lattice vertex:** 6-fold (60° steps). This is what the editor uses.

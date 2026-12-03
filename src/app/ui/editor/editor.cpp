@@ -52,6 +52,7 @@
 #include "doc/mask_boundaries.h"
 #include "doc/hex_geometry.h"
 #include "render/trixel_raster.h"
+#include "app/tools/symmetry.h"
 #include "she/surface.h"
 #include "she/system.h"
 #include "ui/ui.h"
@@ -813,6 +814,55 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     int y = m_docPref.symmetry.yAxis();
     gfx::Point origin(spriteRect.x + m_zoom.apply(x), spriteRect.y + m_zoom.apply(y));
 
+    if (!m_sprite->isSquare()) {
+      // Lattice symmetry: guides go through the real centre vertex and
+      // follow the lattice mirror axes (vertical, horizontal, and the
+      // 60/120 degree lattice lines).
+      if (symmetryMode != (int)app::gen::SymmetryMode::NONE) {
+        const gfx::Point c = tools::LatticeSymmetry::centerFor(
+          m_sprite->cellShape(), symmetryMode, x, y);
+        const double s = m_zoom.scale();
+        const gfx::Point o(spriteRect.x + int(std::floor(c.x * s)),
+                           spriteRect.y + int(std::floor(c.y * doc::trixel::kRowHeight * s)));
+        const gfx::Color color = color_utils::color_for_ui(m_docPref.grid.color());
+        const bool rotational = (symmetryMode & ((int)app::gen::SymmetryMode::ROTATIONAL_60 |
+                                                 (int)app::gen::SymmetryMode::ROTATIONAL_90 |
+                                                 (int)app::gen::SymmetryMode::ROTATIONAL_120 |
+                                                 (int)app::gen::SymmetryMode::ROTATIONAL_180)) != 0;
+        // Line through o with direction (1, sign*sqrt(3)), clipped to
+        // the canvas rectangle (parametric clip).
+        auto slanted = [&](int sign) {
+          const double dx = 1.0, dy = sign * doc::trixel::kRowHeight;
+          double t0 = -1e9, t1 = 1e9;
+          auto clipAxis = [&](double p, double d, double lo, double hi) {
+            const double a = (lo - p) / d, b = (hi - p) / d;
+            t0 = std::max(t0, std::min(a, b));
+            t1 = std::min(t1, std::max(a, b));
+          };
+          clipAxis(o.x, dx, enclosingRect.x, enclosingRect.x2() - 1);
+          clipAxis(o.y, dy, enclosingRect.y, enclosingRect.y2() - 1);
+          if (t0 <= t1)
+            g->drawLine(color,
+                        gfx::Point(int(o.x + t0*dx), int(o.y + t0*dy)),
+                        gfx::Point(int(o.x + t1*dx), int(o.y + t1*dy)));
+        };
+        if (rotational || (symmetryMode & (int)app::gen::SymmetryMode::HORIZONTAL))
+          g->drawVLine(color, o.x, enclosingRect.y, enclosingRect.h);
+        if (rotational || (symmetryMode & (int)app::gen::SymmetryMode::VERTICAL))
+          g->drawHLine(color, enclosingRect.x, o.y, enclosingRect.w);
+        if (symmetryMode & (int)app::gen::SymmetryMode::DIAGONAL_45)
+          slanted(-1);
+        if (symmetryMode & (int)app::gen::SymmetryMode::DIAGONAL_135)
+          slanted(+1);
+        if (rotational) {
+          const int r = 6;
+          g->drawLine(color, gfx::Point(o.x-r, o.y-r), gfx::Point(o.x+r, o.y+r));
+          g->drawLine(color, gfx::Point(o.x-r, o.y+r), gfx::Point(o.x+r, o.y-r));
+        }
+      }
+      symmetryMode = (int)app::gen::SymmetryMode::NONE;   // skip the square guides
+    }
+
     // Rotational-90 and rotational-180 both render as a horizontal + vertical
     // guide line pair, since their quadrants/point reflection pivot around
     // the point where those lines cross. For rotational-180 the two lines are
@@ -821,7 +871,9 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     // generated along 'either one' of the two axes.
     if (symmetryMode & ((int)app::gen::SymmetryMode::HORIZONTAL |
                          (int)app::gen::SymmetryMode::ROTATIONAL_90 |
-                         (int)app::gen::SymmetryMode::ROTATIONAL_180)) {
+                         (int)app::gen::SymmetryMode::ROTATIONAL_180 |
+                         (int)app::gen::SymmetryMode::ROTATIONAL_120 |
+                         (int)app::gen::SymmetryMode::ROTATIONAL_60)) {
       if (x > 0) {
         gfx::Color color = (symmetryMode & (int)app::gen::SymmetryMode::ROTATIONAL_180)
           ? gfx::rgba(0, 255, 0)
@@ -834,7 +886,9 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     }
     if (symmetryMode & ((int)app::gen::SymmetryMode::VERTICAL |
                          (int)app::gen::SymmetryMode::ROTATIONAL_90 |
-                         (int)app::gen::SymmetryMode::ROTATIONAL_180)) {
+                         (int)app::gen::SymmetryMode::ROTATIONAL_180 |
+                         (int)app::gen::SymmetryMode::ROTATIONAL_120 |
+                         (int)app::gen::SymmetryMode::ROTATIONAL_60)) {
       if (y > 0) {
         gfx::Color color = color_utils::color_for_ui(m_docPref.grid.color());
         g->drawHLine(color,

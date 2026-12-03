@@ -15,6 +15,9 @@
 #include "app/tools/stroke.h"
 #include "app/tools/tool_loop.h"
 #include "doc/brush.h"
+#include "doc/hex_geometry.h"
+
+#include "app/pref/preferences.h"
 
 namespace app {
 namespace tools {
@@ -139,6 +142,69 @@ void CompositeSymmetry::generateStrokes(const Stroke& mainStroke, Strokes& strok
     Diagonal135Symmetry axis(m_x, m_y);
     reflect(axis);
   }
+}
+
+void LatticeSymmetry::generateStrokes(const Stroke& mainStroke, Strokes& strokes,
+                                      ToolLoop* loop)
+{
+  // Points are relative to the cel origin; the lattice needs sprite
+  // coordinates.
+  const gfx::Point origin = loop->getCelOrigin();
+  for (const doc::LatticeTransform& t : m_group) {
+    Stroke stroke;
+    for (const auto& pt : mainStroke) {
+      gfx::Point c = doc::transform_cell(m_shape, t, gfx::Point(pt.x, pt.y) + origin) - origin;
+      stroke.addPoint({c.x, c.y, pt.pressure});
+    }
+    strokes.push_back(stroke);
+  }
+}
+
+gfx::Point LatticeSymmetry::centerFor(doc::CellShape shape, int mode, int x, int y)
+{
+  // The symmetry point as a lattice vertex (or the nearest hexel centre).
+  gfx::Point center(x, y);
+  if (shape == doc::CellShape::Hexagon) {
+    center = doc::hex::centerVertex(doc::hex::cellAt(
+      gfx::PointF(x, y * doc::trixel::kRowHeight)));
+  }
+  else if (((x + y) & 1) == 0) {
+    // Keep the axis that a single mirror uses on the guide line.
+    if ((mode & (int)gen::SymmetryMode::VERTICAL) && !(mode & (int)gen::SymmetryMode::HORIZONTAL))
+      center.x += 1;
+    else
+      center.y += 1;
+  }
+  return center;
+}
+
+std::vector<doc::LatticeTransform> LatticeSymmetry::groupForMode(
+  doc::CellShape shape, int mode, int x, int y)
+{
+  const gfx::Point center = centerFor(shape, mode, x, y);
+
+  auto make = [&](int rotation, bool mirror) {
+    doc::LatticeTransform t;
+    t.rotation = rotation;
+    t.mirror = mirror;
+    t.center = center;
+    return t;
+  };
+
+  std::vector<doc::LatticeTransform> gens;
+  if (mode & (int)gen::SymmetryMode::ROTATIONAL_60)
+    gens.push_back(make(1, false));
+  else if (mode & (int)gen::SymmetryMode::ROTATIONAL_120)
+    gens.push_back(make(2, false));
+  else if (mode & ((int)gen::SymmetryMode::ROTATIONAL_180 | (int)gen::SymmetryMode::ROTATIONAL_90))
+    gens.push_back(make(3, false));
+  else {
+    if (mode & (int)gen::SymmetryMode::HORIZONTAL) gens.push_back(make(0, true));
+    if (mode & (int)gen::SymmetryMode::VERTICAL) gens.push_back(make(3, true));
+    if (mode & (int)gen::SymmetryMode::DIAGONAL_45) gens.push_back(make(1, true));
+    if (mode & (int)gen::SymmetryMode::DIAGONAL_135) gens.push_back(make(5, true));
+  }
+  return doc::symmetry_group(gens);
 }
 
 } // namespace tools

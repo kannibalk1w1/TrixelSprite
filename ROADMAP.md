@@ -99,7 +99,10 @@ Order matters. Each item is a separate commit.
   coordinates (`doc/lattice_transform.*`). In the editor: Flip H/V,
   Rotate 180° / ±60° / ±120° on cels or the whole sprite. Selection-area
   transforms are still to do.
-- Symmetry (2-way, 3-way, 6-way) around valid lattice centres.
+- ✅ Symmetry on trixel/hexel sprites with exact lattice transforms:
+  - lattice mirrors (vertical, horizontal, 60°/120° lines);
+  - 2-way, 3-way (new "3×" button) and 6-way (new "6×") rotation;
+  - combined modes generate the full group (up to 12-fold).
 - Lattice snapping. Disable the square rotate/flip commands for trixel sprites
   until the native versions exist.
 

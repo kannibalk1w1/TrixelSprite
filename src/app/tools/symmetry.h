@@ -8,6 +8,7 @@
 #pragma once
 
 #include "app/tools/stroke.h"
+#include "doc/lattice_transform.h"
 
 #include <vector>
 
@@ -99,6 +100,32 @@ namespace app {
     private:
       int m_flags;
       int m_x, m_y;
+    };
+
+    // Symmetry for trixel and hexel sprites: every point (cell) is moved
+    // by each transform of a lattice symmetry group, so mirrored and
+    // rotated copies are exact cells of the same shape.
+    class LatticeSymmetry : public Symmetry {
+    public:
+      LatticeSymmetry(doc::CellShape shape, const std::vector<doc::LatticeTransform>& group)
+        : m_shape(shape), m_group(group) { }
+      void generateStrokes(const Stroke& mainStroke, Strokes& strokes,
+                           ToolLoop* loop) override;
+
+      // Group for the SymmetryMode flags about the symmetry point (x, y)
+      // of a trixel/hexel sprite. Horizontal/vertical are the lattice
+      // mirrors, the diagonal modes the 60/120 degree lattice mirrors,
+      // and the rotational modes 2-, 3- or 6-way (90 acts as 180).
+      static std::vector<doc::LatticeTransform> groupForMode(
+        doc::CellShape shape, int mode, int x, int y);
+
+      // The lattice vertex used as centre for the symmetry point (x, y)
+      // (a hexel centre for hexel sprites). Guides are drawn through it.
+      static gfx::Point centerFor(doc::CellShape shape, int mode, int x, int y);
+
+    private:
+      doc::CellShape m_shape;
+      std::vector<doc::LatticeTransform> m_group;
     };
 
   } // namespace tools

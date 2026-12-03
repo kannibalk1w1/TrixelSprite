@@ -83,6 +83,8 @@
       <value id="DIAGONAL_135" value="8" />
       <value id="ROTATIONAL_180" value="16" />
       <value id="ROTATIONAL_90" value="32" />
+      <value id="ROTATIONAL_120" value="64" />
+      <value id="ROTATIONAL_60" value="128" />
     </enum>
   </types>
 

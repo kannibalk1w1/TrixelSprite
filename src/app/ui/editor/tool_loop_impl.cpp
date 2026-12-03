@@ -156,7 +156,20 @@ public:
     if (Preferences::instance().symmetryMode.enabled()) {
       int mode = (int)m_docPref.symmetry.mode();
 
-      if (mode & (int)app::gen::SymmetryMode::ROTATIONAL_180) {
+      if (!m_sprite->isSquare()) {
+        // Exact lattice mirrors and rotations for trixel/hexel sprites.
+        if (mode != (int)app::gen::SymmetryMode::NONE)
+          m_symmetry.reset(new app::tools::LatticeSymmetry(
+            m_sprite->cellShape(),
+            app::tools::LatticeSymmetry::groupForMode(
+              m_sprite->cellShape(), mode,
+              m_docPref.symmetry.xAxis(), m_docPref.symmetry.yAxis())));
+      }
+      else if (mode & ((int)app::gen::SymmetryMode::ROTATIONAL_120 |
+                       (int)app::gen::SymmetryMode::ROTATIONAL_60)) {
+        // 3- and 6-way rotations exist only on the trixel lattice.
+      }
+      else if (mode & (int)app::gen::SymmetryMode::ROTATIONAL_180) {
         // Rotational symmetry is exclusive: ignore any other bit that might
         // be set alongside it.
         m_symmetry.reset(new app::tools::Rotational180Symmetry(

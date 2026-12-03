@@ -65,8 +65,13 @@ Editing:
   translations.
 - Import Sprite Sheet into a trixel/hexel sprite reads image pixels as cells.
 - The custom (rectangular) grid and tiled mode are disabled for trixel sprites.
-- The pre-render decorator and symmetry guide lines use square-pixel
-  coordinates.
+- The pre-render decorator uses square-pixel coordinates.
+- Symmetry on trixel/hexel sprites:
+  - the centre snaps to the nearest valid lattice vertex (or hexel centre);
+  - the drag handles of the diagonal axes are still placed for 45° lines;
+  - the 90° mode acts as 180°;
+  - brushes larger than one cell are mirrored per cell centre, not as a
+    shape.
 - Zooming with the mouse keeps the world point under the cursor fixed. It does
   not use LibreSprite's sub-pixel centring logic.
 

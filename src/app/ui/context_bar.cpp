@@ -1265,7 +1265,7 @@ protected:
 
 class ContextBar::SymmetryField : public ButtonSet {
 public:
-  SymmetryField() : ButtonSet(7) {
+  SymmetryField() : ButtonSet(9) {
     setMultipleSelection(true);
 
     SkinTheme* theme = SkinTheme::instance();
@@ -1276,6 +1276,8 @@ public:
     addItem(theme->parts.diagonalSymmetry135());
     addItem(theme->parts.rotationalSymmetry180());
     addItem(theme->parts.rotationalSymmetry90());
+    addItem("3\xc3\x97");   // 3-way, trixel/hexel sprites
+    addItem("6\xc3\x97");   // 6-way, trixel/hexel sprites
   }
 
   void setupTooltips(TooltipManager* tooltipManager) {
@@ -1285,7 +1287,9 @@ public:
     tooltipManager->addTooltipFor(at(3), "45\xc2\xb0 Symmetry", BOTTOM);
     tooltipManager->addTooltipFor(at(4), "-45\xc2\xb0 Symmetry", BOTTOM);
     tooltipManager->addTooltipFor(at(5), "Rotational Symmetry (180\xc2\xb0)", BOTTOM);
-    tooltipManager->addTooltipFor(at(6), "Rotational Symmetry (90\xc2\xb0)", BOTTOM);
+    tooltipManager->addTooltipFor(at(6), "Rotational Symmetry (90\xc2\xb0; 180\xc2\xb0 on trixel/hexel sprites)", BOTTOM);
+    tooltipManager->addTooltipFor(at(7), "3-way Rotational Symmetry (120\xc2\xb0, trixel/hexel sprites)", BOTTOM);
+    tooltipManager->addTooltipFor(at(8), "6-way Rotational Symmetry (60\xc2\xb0, trixel/hexel sprites)", BOTTOM);
   }
 
   void updateWithCurrentDocument() {
@@ -1303,6 +1307,8 @@ public:
     at(4)->setSelected((mode & (int)app::gen::SymmetryMode::DIAGONAL_135) != 0);
     at(5)->setSelected(mode == (int)app::gen::SymmetryMode::ROTATIONAL_180);
     at(6)->setSelected(mode == (int)app::gen::SymmetryMode::ROTATIONAL_90);
+    at(7)->setSelected(mode == (int)app::gen::SymmetryMode::ROTATIONAL_120);
+    at(8)->setSelected(mode == (int)app::gen::SymmetryMode::ROTATIONAL_60);
   }
 
 private:
@@ -1330,6 +1336,12 @@ private:
       // Also exclusive: it replaces every other flag.
       mode = at(6)->isSelected() ? (int)app::gen::SymmetryMode::ROTATIONAL_90
                                   : (int)app::gen::SymmetryMode::NONE;
+    }
+    else if (item == at(7) || item == at(8)) {
+      // Exclusive lattice rotations (3-way, 6-way).
+      const int value = (item == at(7) ? (int)app::gen::SymmetryMode::ROTATIONAL_120
+                                       : (int)app::gen::SymmetryMode::ROTATIONAL_60);
+      mode = item->isSelected() ? value: (int)app::gen::SymmetryMode::NONE;
     }
     else {
       mode = (int)app::gen::SymmetryMode::NONE;
