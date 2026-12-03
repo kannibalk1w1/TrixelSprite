@@ -52,12 +52,13 @@ protected:
 private:
   // Creates the sprite and opens it as a new document (shared by the
   // dialog and param-based paths).
-  void createSprite(Context* context, PixelFormat format, int w, int h, int bg) const;
+  void createSprite(Context* context, PixelFormat format, int w, int h, int bg, int cellShape) const;
 
   int m_width;      // 0 = not specified
   int m_height;     // 0 = not specified
   int m_format;     // -1 = not specified, else a PixelFormat
   int m_background; // -1 = not specified, else 0=mask, 1=white, 2=black
+  int m_cellShape;  // -1 = not specified, else 0=square, 1=triangle
 };
 
 static int _sprite_counter = 0;
@@ -71,6 +72,7 @@ NewFileCommand::NewFileCommand()
   m_height = 0;
   m_format = -1;
   m_background = -1;
+  m_cellShape = -1;
 }
 
 void NewFileCommand::onLoadParams(const Params& params)
@@ -100,6 +102,14 @@ void NewFileCommand::onLoadParams(const Params& params)
     m_background = 2;
   else
     m_background = -1;
+
+  std::string cellShape = params.get("cell-shape");
+  if (cellShape == "square")
+    m_cellShape = 0;
+  else if (cellShape == "triangle")
+    m_cellShape = 1;
+  else
+    m_cellShape = -1;
 }
 
 std::vector<CommandParamInfo> NewFileCommand::onDescribeParams() const
@@ -109,10 +119,11 @@ std::vector<CommandParamInfo> NewFileCommand::onDescribeParams() const
     {"height", "Sprite height in pixels. With width, creates the sprite without the dialog.", false, ""},
     {"color-mode", "Pixel format: rgb, indexed or grayscale. Uses the New File preference when empty.", false, ""},
     {"background", "Background color: transparent, white or black. Uses the New File preference when empty.", false, ""},
+    {"cell-shape", "Cell shape: square (pixel sprite) or triangle (trixel sprite). Uses the New File preference when empty.", false, ""},
   };
 }
 
-void NewFileCommand::createSprite(Context* context, PixelFormat format, int w, int h, int bg) const
+void NewFileCommand::createSprite(Context* context, PixelFormat format, int w, int h, int bg, int cellShape) const
 {
   int ncolors = get_default_palette()->size();
   char buf[1024];
@@ -128,6 +139,7 @@ void NewFileCommand::createSprite(Context* context, PixelFormat format, int w, i
   ASSERT(w > 0 && h > 0);
 
   std::unique_ptr<Sprite> sprite(Sprite::createBasicSprite(format, w, h, ncolors));
+  sprite->setCellShape(cellShape == 1 ? doc::CellShape::Triangle: doc::CellShape::Square);
 
   if (sprite->pixelFormat() != IMAGE_GRAYSCALE)
     get_default_palette()->copyColorsTo(*sprite->palette(frame_t(0)));
@@ -188,9 +200,11 @@ void NewFileCommand::onExecute(Context* context)
       format = IMAGE_INDEXED;
     }
     int bg = (m_background >= 0 ? m_background : pref.newFile.backgroundColor());
+    int cellShape = (m_cellShape >= 0 ? m_cellShape : pref.newFile.cellShape());
 
     createSprite(context, format,
-                 MID(1, m_width, 65535), MID(1, m_height, 65535), MID(0, bg, 2));
+                 MID(1, m_width, 65535), MID(1, m_height, 65535), MID(0, bg, 2),
+                 MID(0, cellShape, 1));
     return;
   }
 
@@ -209,6 +223,7 @@ void NewFileCommand::onExecute(Context* context)
   int h = pref.newFile.height();
   int bg = pref.newFile.backgroundColor();
   bg = MID(0, bg, 2);
+  int cellShape = MID(0, pref.newFile.cellShape(), 1);
 
   // If the clipboard contains an image, we can show the size of the
   // clipboard as default image size.
@@ -227,6 +242,9 @@ void NewFileCommand::onExecute(Context* context)
   // Select background color
   window.bgColor()->setSelectedItem(bg);
 
+  // Select cell shape
+  window.cellShape()->setSelectedItem(cellShape);
+
   // Open the window
   window.openWindowInForeground();
 
@@ -236,6 +254,7 @@ void NewFileCommand::onExecute(Context* context)
     w = window.width()->textInt();
     h = window.height()->textInt();
     bg = window.bgColor()->selectedItem();
+    cellShape = MID(0, window.cellShape()->selectedItem(), 1);
 
     static_assert(IMAGE_RGB == 0, "RGB pixel format should be 0");
     static_assert(IMAGE_INDEXED == 2, "Indexed pixel format should be 2");
@@ -250,8 +269,9 @@ void NewFileCommand::onExecute(Context* context)
     pref.newFile.height(h);
     pref.newFile.colorMode(format);
     pref.newFile.backgroundColor(bg);
+    pref.newFile.cellShape(cellShape);
 
-    createSprite(context, format, w, h, bg);
+    createSprite(context, format, w, h, bg, cellShape);
   }
 }
 

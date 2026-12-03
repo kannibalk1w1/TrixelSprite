@@ -17,6 +17,7 @@
 #include "doc/object.h"
 #include "doc/pixel_format.h"
 #include "doc/sprite_position.h"
+#include "doc/trixel_geometry.h"
 #include "gfx/rect.h"
 
 #include <vector>
@@ -61,6 +62,11 @@ namespace doc {
 
     PixelFormat pixelFormat() const { return m_format; }
     void setPixelFormat(PixelFormat format);
+
+    // Shape of each cell. Image buffers store one color per cell.
+    CellShape cellShape() const { return m_cellShape; }
+    void setCellShape(CellShape shape) { m_cellShape = shape; }
+    bool isTrixel() const { return m_cellShape == CellShape::Triangle; }
 
     gfx::Rect bounds() const { return gfx::Rect(0, 0, m_width, m_height); }
     int width() const { return m_width; }
@@ -156,6 +162,7 @@ namespace doc {
     PixelFormat m_format;                  // pixel format
     int m_width;                           // image width (in pixels)
     int m_height;                          // image height (in pixels)
+    CellShape m_cellShape;                 // shape of each cell
     frame_t m_frames;                      // how many frames has this sprite
     std::vector<int> m_frlens;             // duration per frame
     PalettesList m_palettes;               // list of palettes

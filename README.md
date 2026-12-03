@@ -1,3 +1,35 @@
+# TriSprite — native trixel art editor (LibreSprite fork)
+
+TriSprite is a fork of [LibreSprite](https://github.com/LibreSprite/LibreSprite)
+that adds **native triangular pixel (trixel) editing**. A trixel sprite stores
+one colour per equilateral triangle. The triangles are addressed by integer
+cell coordinates and are never baked into a square-pixel bitmap.
+Conventional pixel sprites keep working as in LibreSprite.
+
+![Trixel canvas with grid](docs/trisprite/m1-trixel-canvas.png)
+
+**Status: early development (milestone M1).** You can create a trixel sprite
+(*File › New › Sprite Type: Trixel Sprite*), draw, erase, pick colours,
+undo/redo, zoom and show the triangle grid (*View › Show › Pixel Grid*).
+Saving trixel sprites is disabled until the native `.trixel` format lands
+(M2).
+
+| Document | Contents |
+|----------|----------|
+| [ROADMAP.md](ROADMAP.md) | Milestones and status |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | LibreSprite investigation and design decisions |
+| [TRIXEL_GEOMETRY.md](TRIXEL_GEOMETRY.md) | Coordinate system specification |
+| [FILE_FORMAT.md](FILE_FORMAT.md) | Planned `.trixel` and JSON formats |
+| [BUILDING.md](BUILDING.md) | Verified build instructions |
+| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Current limitations |
+| [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) | What was done and verified |
+
+TriSprite is distributed under the same terms as LibreSprite (GPL-2.0, see
+[LICENSE.txt](LICENSE.txt)). All upstream copyright notices are kept. The
+original LibreSprite README follows.
+
+---
+
 # LibreSprite [![Liberapay](https://i.imgur.com/UOLKpPA.png "Support our work")](https://liberapay.com/LibreSprite/)
 [![Linux](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeLinux.yml/badge.svg)](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeLinux.yml) [![Windows x64](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeWin64.yml/badge.svg?branch=master)](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeWin64.yml) [![MacOS](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeMacOs.yml/badge.svg)](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeMacOs.yml) [![Android](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeAndroid.yml/badge.svg)](https://github.com/LibreSprite/LibreSprite/actions/workflows/cmakeAndroid.yml)
 

@@ -1,0 +1,139 @@
+// TriSprite Render Library
+// Copyright (c) 2026 TriSprite contributors
+//
+// This file is released under the terms of the MIT license.
+// Read LICENSE.txt for more information.
+
+#ifdef HAVE_CONFIG_H
+#include "config.h"
+#endif
+
+#include <gtest/gtest.h>
+
+#include "doc/image_impl.h"
+#include "doc/primitives.h"
+#include "render/projection.h"
+#include "render/trixel_raster.h"
+
+#include <map>
+#include <memory>
+
+using namespace doc;
+using namespace render;
+
+namespace {
+
+color_t cellColor(int x, int y)
+{
+  return rgba(10 + x*20, 10 + y*20, 200, 255);
+}
+
+const color_t kOutside = rgba(1, 2, 3, 255);
+
+} // anonymous namespace
+
+TEST(Projection, SquareMatchesZoom)
+{
+  // Regression: square sprites must keep the exact Zoom behavior.
+  for (int den : {1, 2, 3, 4}) {
+    for (int num : {1, 2, 3, 5, 8, 16, 32}) {
+      Zoom zoom(num, den);
+      Projection proj(zoom, CellShape::Square);
+      for (int v=-100; v<=100; ++v) {
+        EXPECT_EQ(zoom.apply(v), proj.applyX(v));
+        EXPECT_EQ(zoom.apply(v), proj.applyY(v));
+        EXPECT_EQ(zoom.remove(v), proj.removeX(v));
+        EXPECT_EQ(zoom.remove(v), proj.removeY(v));
+        EXPECT_EQ(gfx::Point(zoom.remove(v), zoom.remove(-v)), proj.cellAt(v, -v));
+      }
+      gfx::Rect r(-3, 4, 17, 9);
+      EXPECT_EQ(zoom.apply(r), proj.apply(r));
+      EXPECT_EQ(gfx::Size(zoom.apply(32), zoom.apply(24)), proj.canvasSize(32, 24));
+    }
+  }
+}
+
+TEST(Projection, TrixelCanvasSize)
+{
+  Projection proj(Zoom(10, 1), CellShape::Triangle);
+  gfx::Size sz = proj.canvasSize(6, 4);
+  EXPECT_EQ(70, sz.w);                              // (6+1) half-edges * 10
+  EXPECT_EQ(int(4 * trixel::kRowHeight * 10), sz.h); // 69
+}
+
+TEST(TrixelRaster, EveryPixelTakesTheColorOfItsCell)
+{
+  const int W = 7, H = 5;   // odd sizes on purpose
+  std::unique_ptr<Image> cells(Image::create(IMAGE_RGB, W, H));
+  for (int y=0; y<H; ++y)
+    for (int x=0; x<W; ++x)
+      put_pixel(cells.get(), x, y, cellColor(x, y));
+
+  for (int z : {1, 2, 3, 7, 8, 16, 33}) {
+    Projection proj(Zoom(z, 1), CellShape::Triangle);
+    gfx::Size sz = proj.canvasSize(W, H);
+    std::unique_ptr<Image> dst(Image::create(IMAGE_RGB, sz.w, sz.h));
+    rasterize_trixels(dst.get(), gfx::Point(0, 0), cells.get(), gfx::Point(0, 0),
+                      gfx::Rect(0, 0, W, H), proj, kOutside);
+
+    std::map<color_t, int> area;
+    for (int py=0; py<sz.h; ++py) {
+      for (int px=0; px<sz.w; ++px) {
+        gfx::Point c = trixel::cellAt(proj.pixelCenterToWorld(px, py));
+        color_t expected = (gfx::Rect(0, 0, W, H).contains(c) ? cellColor(c.x, c.y): kOutside);
+        ASSERT_EQ(expected, get_pixel(dst.get(), px, py))
+          << "zoom " << z << " pixel " << px << "," << py;
+        ++area[get_pixel(dst.get(), px, py)];
+      }
+    }
+
+    // From zoom 3 up every cell is visible and gets a fair share of pixels.
+    if (z >= 3) {
+      double ideal = z * z * trixel::kRowHeight;   // triangle area in pixels
+      for (int y=0; y<H; ++y)
+        for (int x=0; x<W; ++x) {
+          int a = area[cellColor(x, y)];
+          EXPECT_GT(a, 0) << "cell " << x << "," << y << " zoom " << z;
+          EXPECT_NEAR(ideal, a, ideal*0.5 + 2) << "cell " << x << "," << y << " zoom " << z;
+        }
+    }
+  }
+}
+
+TEST(TrixelRaster, PartialRectMatchesFullRender)
+{
+  const int W = 9, H = 6;
+  std::unique_ptr<Image> cells(Image::create(IMAGE_RGB, W, H));
+  for (int y=0; y<H; ++y)
+    for (int x=0; x<W; ++x)
+      put_pixel(cells.get(), x, y, cellColor(x, y));
+
+  Projection proj(Zoom(12, 1), CellShape::Triangle);
+  gfx::Size sz = proj.canvasSize(W, H);
+  std::unique_ptr<Image> full(Image::create(IMAGE_RGB, sz.w, sz.h));
+  rasterize_trixels(full.get(), gfx::Point(0, 0), cells.get(), gfx::Point(0, 0),
+                    gfx::Rect(0, 0, W, H), proj, kOutside);
+
+  // Render one sub rectangle using only the cells it needs, as the editor does.
+  gfx::Rect rc(37, 25, 50, 41);
+  gfx::Rect need = trixel_cells_for_canvas_rect(rc, proj).createIntersection(gfx::Rect(0, 0, W, H));
+  std::unique_ptr<Image> sub(Image::create(IMAGE_RGB, need.w, need.h));
+  for (int y=0; y<need.h; ++y)
+    for (int x=0; x<need.w; ++x)
+      put_pixel(sub.get(), x, y, cellColor(need.x+x, need.y+y));
+
+  std::unique_ptr<Image> part(Image::create(IMAGE_RGB, rc.w, rc.h));
+  rasterize_trixels(part.get(), rc.origin(), sub.get(), need.origin(),
+                    gfx::Rect(0, 0, W, H), proj, kOutside);
+
+  for (int y=0; y<rc.h; ++y)
+    for (int x=0; x<rc.w; ++x)
+      ASSERT_EQ(get_pixel(full.get(), rc.x+x, rc.y+y), get_pixel(part.get(), x, y))
+        << x << "," << y;
+}
+
+int main(int argc, char** argv)
+{
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
+}

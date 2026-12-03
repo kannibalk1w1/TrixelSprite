@@ -1,0 +1,86 @@
+// TriSprite Document Library
+// Copyright (c) 2026 TriSprite contributors
+//
+// This file is released under the terms of the MIT license.
+// Read LICENSE.txt for more information.
+
+#pragma once
+
+#include "gfx/point.h"
+#include "gfx/rect.h"
+#include "gfx/size.h"
+
+#include <cstdint>
+
+namespace doc {
+
+  // Shape of one logical cell of a sprite. The image buffers do not
+  // change: one buffer entry is one cell of this shape.
+  enum class CellShape : uint8_t {
+    Square = 0,
+    Triangle = 1,
+  };
+
+  // Equilateral triangle lattice with horizontal rows.
+  //
+  // Cell (x, y) is entry (x, y) of a normal image buffer. Cells in one
+  // row alternate between up and down triangles. Cell (x, y) points up
+  // when x + y is even.
+  //
+  // World space: one X unit is half of a triangle edge. One row is
+  // kRowHeight units tall, so all triangles are equilateral. Cell
+  // (x, y) covers X in [x, x+2] and Y in [y*kRowHeight, (y+1)*kRowHeight].
+  //
+  // Lattice vertices use integer coordinates (i, j). Their world
+  // position is (i, j*kRowHeight). All vertices satisfy i+j odd.
+  // See TRIXEL_GEOMETRY.md for the full specification.
+  namespace trixel {
+
+    constexpr double kRowHeight = 1.7320508075688772935; // sqrt(3)
+
+    enum class Orientation : uint8_t { Up, Down };
+
+    inline bool isUp(int x, int y) {
+      // Works for negative values with two's complement integers.
+      return ((x + y) & 1) == 0;
+    }
+
+    inline Orientation orientation(int x, int y) {
+      return isUp(x, y) ? Orientation::Up : Orientation::Down;
+    }
+
+    // Integer lattice vertices of a cell, clockwise on screen (Y down).
+    // Up:   apex top, bottom-right, bottom-left.
+    // Down: top-left, top-right, apex bottom.
+    void cellVertices(const gfx::Point& cell, gfx::Point out[3]);
+
+    // World position of a lattice vertex.
+    inline gfx::PointF vertexToWorld(const gfx::Point& v) {
+      return gfx::PointF(v.x, v.y * kRowHeight);
+    }
+
+    gfx::PointF cellCentroid(const gfx::Point& cell);
+
+    // World bounding box of a cell.
+    gfx::RectF cellBounds(const gfx::Point& cell);
+
+    // Returns the cell that contains a world position. Points on a
+    // shared edge go to the cell on the right (or the lower row).
+    gfx::Point cellAt(const gfx::PointF& world);
+
+    // The three edge-connected neighbours: left, right, and the cell
+    // above (down triangle) or below (up triangle).
+    void cellNeighbours(const gfx::Point& cell, gfx::Point out[3]);
+
+    bool sharesEdge(const gfx::Point& a, const gfx::Point& b);
+
+    // World size of a canvas of w x h cells.
+    gfx::SizeF canvasSize(int w, int h);
+
+    // Smallest cell rectangle that contains all cells which touch the
+    // given world rectangle.
+    gfx::Rect cellsTouchingRect(const gfx::RectF& world);
+
+  } // namespace trixel
+
+} // namespace doc

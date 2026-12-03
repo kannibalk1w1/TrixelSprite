@@ -65,11 +65,19 @@ void NewSpriteFromSelectionCommand::onExecute(Context* context)
 
   Palette* palette = sprite->palette(site.frame());
 
+  // Trixel orientation depends on x+y parity. Add one empty column
+  // when the selection origin has odd parity, so no triangle flips.
+  int dx = 0;
+  if (sprite->isTrixel() &&
+      !doc::trixel::isUp(mask->bounds().x, mask->bounds().y))
+    dx = 1;
+
   std::unique_ptr<Sprite> dstSprite(
     Sprite::createBasicSprite(image->pixelFormat(),
-                              image->width(),
+                              image->width() + dx,
                               image->height(),
                               palette->size()));
+  dstSprite->setCellShape(sprite->cellShape());
 
   palette->copyColorsTo(*dstSprite->palette(frame_t(0)));
 
@@ -77,7 +85,7 @@ void NewSpriteFromSelectionCommand::onExecute(Context* context)
   if (site.layer()->isBackground())
     dstLayer->configureAsBackground(); // Configure layer name as background
   dstLayer->setFlags(site.layer()->flags()); // Copy all flags
-  copy_image(dstLayer->cel(frame_t(0))->image(), image.get());
+  copy_image(dstLayer->cel(frame_t(0))->image(), image.get(), dx, 0);
 
   std::unique_ptr<Document> dstDoc(new Document(dstSprite.release()));
   char buf[1024];

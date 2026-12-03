@@ -29,6 +29,7 @@
 #define FILE_SUPPORT_BIG_PALETTES       0x00002000 // Palettes w/more than 256 colors
 #define FILE_SUPPORT_PALETTE_WITH_ALPHA 0x00004000
 #define FILE_SUPPORT_PALETTE_WITH_ONEALPHA 0x00008000
+#define FILE_SUPPORT_TRIXEL             0x00010000 // Stores the trixel cell shape
 
 namespace app {
 

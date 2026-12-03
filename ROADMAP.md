@@ -1,0 +1,82 @@
+# TriSprite Roadmap
+
+Status keys: ✅ done and verified · 🟡 partial · ⬜ not started.
+
+The architecture amendment (native trixel data and the asset pipeline) moves
+native save/load, JSON export and the standalone reference renderer into M2,
+**before** the advanced editing tools.
+
+## M0 — Investigation and baseline ✅ (2026-12-03)
+
+- ✅ LibreSprite imported as fork base (`upstream`, commit `5f8c7ed90`).
+- ✅ Reproducible Linux build (BUILDING.md). Baseline: 21 test binaries pass;
+  15 upstream test binaries do not compile or link on unmodified upstream.
+- ✅ Architecture investigation (ARCHITECTURE.md §3).
+- ✅ Triangulart reviewed (MIT; same row model; no code copied).
+- 🟡 Reference video investigated. Title, description and the game's website
+  were reviewed. The transcript was not accessible (ARCHITECTURE.md §6).
+- ✅ Rectangular-buffer approach validated. Alternatives documented.
+
+## M1 — Geometry proof of concept ✅ (2026-12-03)
+
+- ✅ `doc::trixel` geometry module: orientation, integer vertices, centroid,
+  bounds, hit test, neighbours, canvas size.
+- ✅ 9 geometry tests and 4 projection/raster tests (`trixel_geometry_tests`,
+  `trixel_raster_tests`).
+- ✅ "Sprite Type: Pixel Sprite / Trixel Sprite" in the New Sprite dialog,
+  plus the `cell-shape` parameter on the `NewFile` command.
+- ✅ Tessellated triangular canvas rendering, with no seams at any zoom.
+- ✅ Exact mouse-to-triangle mapping (status bar and hover outline).
+- ✅ Trixel grid overlay (View › Show › Pixel Grid).
+- ✅ Pencil, eraser, eyedropper, undo/redo work on trixels (single-cell
+  brushes). Verified manually.
+- ✅ Square-pixel sprites unchanged (manual check and `Projection.SquareMatchesZoom`).
+- ✅ Saving trixel sprites to lossy formats is refused.
+
+## M2 — Minimum viable editor and native data ⬜
+
+Order matters. Each item is a separate commit.
+
+1. Native `.trixel` reader/writer (`src/app/file/trixel_format.cpp`,
+   registered with `FILE_SUPPORT_TRIXEL`), following FILE_FORMAT.md §3.
+   Round-trip tests at the `doc` level.
+2. Crash recovery (`app/crash/write_document.cpp`, `read_document.cpp`)
+   stores the cell shape.
+3. JSON cell export (FILE_FORMAT.md §4). Schema document.
+4. Standalone reference renderer (`tools/trixel-viewer/`, plain HTML/JS).
+   It renders at several resolutions, builds a triangle mesh, and recolours
+   individual trixels. This validates the amendment's acceptance criteria.
+5. PNG export through `rasterize_trixels` at a chosen scale.
+6. Edge-connected stroke traversal for freehand and line tools
+   (TRIXEL_GEOMETRY.md §7).
+7. New Sprite dialog: show "cells" instead of "px" for trixel sprites.
+
+## M3 — Layers and animation ⬜
+
+- Audit cel offsets, trimming and moving cels for parity (TRIXEL_GEOMETRY.md §6).
+- Timeline, onion skin and playback verification on trixel sprites. The
+  render path already supports them in cell space; this needs testing.
+- Sprite sheet and animated GIF export through the rasteriser.
+
+## M4 — Advanced editing ⬜
+
+- Edge-connected flood fill (scanline with parity-filtered vertical seeds).
+- Selection boundaries on triangle edges. Copy/paste with parity rules.
+- Triangle and hexagon brushes.
+- Native 60°/120°/180° rotation and the three reflection axes, using integer
+  triple coordinates.
+- Symmetry (2-way, 3-way, 6-way) around valid lattice centres.
+- Lattice snapping. Disable the square rotate/flip commands for trixel sprites
+  until the native versions exist.
+
+## M5 — Game development integration ⬜
+
+- SVG export (native triangles, optional merging of same-colour regions).
+- Mesh export (OBJ/glTF with vertex colours).
+- Godot 4 importer: raster, native 2D mesh, 3D mesh and dynamic per-trixel
+  backends.
+
+## M6 — Public release ⬜
+
+- Rebranding to TriSprite. Windows and Linux CI builds. Example artwork.
+  Packaging.

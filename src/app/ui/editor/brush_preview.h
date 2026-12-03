@@ -69,6 +69,10 @@ namespace app {
 
     void traceCrossPixels(ui::Graphics* g, const gfx::Point& pt, gfx::Color color, PixelDelegate pixel);
     void traceSelectionCrossPixels(ui::Graphics* g, const gfx::Point& pt, gfx::Color color, int thickness, PixelDelegate pixel);
+    void traceTrixelCell(ui::Graphics* g,
+                         const gfx::Point& cell,
+                         gfx::Color color,
+                         PixelDelegate pixelDelegate);
     void traceBrushBoundaries(ui::Graphics* g, gfx::Point pos, gfx::Color color, PixelDelegate pixel);
 
     void savePixelDelegate(ui::Graphics* g, const gfx::Point& pt, gfx::Color color);

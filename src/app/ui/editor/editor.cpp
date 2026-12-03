@@ -50,6 +50,7 @@
 #include "doc/doc.h"
 #include "doc/document_event.h"
 #include "doc/mask_boundaries.h"
+#include "render/trixel_raster.h"
 #include "she/surface.h"
 #include "she/system.h"
 #include "ui/ui.h"
@@ -365,6 +366,12 @@ Site Editor::getSite() const
   return site;
 }
 
+render::Projection Editor::projection() const
+{
+  return render::Projection(
+    m_zoom, m_sprite ? m_sprite->cellShape(): doc::CellShape::Square);
+}
+
 void Editor::setZoom(const render::Zoom& zoom)
 {
   if (m_zoom != zoom) {
@@ -386,8 +393,8 @@ void Editor::setDefaultScroll()
 
   setEditorScroll(
     gfx::Point(
-      m_padding.x - vp.w/2 + m_zoom.apply(m_sprite->width())/2,
-      m_padding.y - vp.h/2 + m_zoom.apply(m_sprite->height())/2));
+      m_padding.x - vp.w/2 + projection().canvasSize(m_sprite->width(), m_sprite->height()).w/2,
+      m_padding.y - vp.h/2 + projection().canvasSize(m_sprite->width(), m_sprite->height()).h/2));
 }
 
 // Sets the scroll position of the editor
@@ -408,8 +415,59 @@ void Editor::updateEditor()
   View::getView(this)->updateView();
 }
 
+// Renders the sprite with background, onion skin and extra cel.
+void Editor::renderSpriteArea(Image* dst, const gfx::Clip& area, const render::Zoom& zoom)
+{
+  m_renderEngine.setupBackground(m_document, dst->pixelFormat());
+  m_renderEngine.disableOnionskin();
+
+  if ((m_flags & kShowOnionskin) == kShowOnionskin) {
+    if (m_docPref.onionskin.active()) {
+      OnionskinOptions opts(
+        (m_docPref.onionskin.type() == app::gen::OnionskinType::MERGE ?
+         render::OnionskinType::MERGE:
+         (m_docPref.onionskin.type() == app::gen::OnionskinType::RED_BLUE_TINT ?
+          render::OnionskinType::RED_BLUE_TINT:
+          render::OnionskinType::NONE)));
+
+      opts.position(m_docPref.onionskin.position());
+      opts.prevFrames(m_docPref.onionskin.prevFrames());
+      opts.nextFrames(m_docPref.onionskin.nextFrames());
+      opts.opacityBase(m_docPref.onionskin.opacityBase());
+      opts.opacityStep(m_docPref.onionskin.opacityStep());
+      opts.layer(m_docPref.onionskin.currentLayer() ? m_layer: nullptr);
+
+      FrameTag* tag = nullptr;
+      if (m_docPref.onionskin.loopTag())
+        tag = m_sprite->frameTags().innerTag(m_frame);
+      opts.loopTag(tag);
+
+      m_renderEngine.setOnionskin(opts);
+    }
+  }
+
+  ExtraCelRef extraCel = m_document->extraCel();
+  if (extraCel && extraCel->type() != render::ExtraType::NONE) {
+    m_renderEngine.setExtraImage(
+      extraCel->type(),
+      extraCel->cel(),
+      extraCel->image(),
+      extraCel->blendMode(),
+      m_layer, m_frame);
+  }
+
+  m_renderEngine.renderSprite(dst, m_sprite, m_frame, area, zoom);
+
+  m_renderEngine.removeExtraImage();
+}
+
 void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& spriteRectToDraw, int dx, int dy)
 {
+  if (m_sprite->isTrixel()) {
+    drawOneTrixelSpriteUnclippedRect(g, spriteRectToDraw);
+    return;
+  }
+
   // Clip from sprite and apply zoom
   gfx::Rect rc = m_sprite->bounds().createIntersection(spriteRectToDraw);
   rc = m_zoom.apply(rc);
@@ -469,48 +527,7 @@ void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& sprite
 
     // Create a temporary RGB bitmap to draw all to it
     rendered.reset(Image::create(IMAGE_RGB, rc.w, rc.h, m_renderBuffer));
-    m_renderEngine.setupBackground(m_document, rendered->pixelFormat());
-    m_renderEngine.disableOnionskin();
-
-    if ((m_flags & kShowOnionskin) == kShowOnionskin) {
-      if (m_docPref.onionskin.active()) {
-        OnionskinOptions opts(
-          (m_docPref.onionskin.type() == app::gen::OnionskinType::MERGE ?
-           render::OnionskinType::MERGE:
-           (m_docPref.onionskin.type() == app::gen::OnionskinType::RED_BLUE_TINT ?
-            render::OnionskinType::RED_BLUE_TINT:
-            render::OnionskinType::NONE)));
-
-        opts.position(m_docPref.onionskin.position());
-        opts.prevFrames(m_docPref.onionskin.prevFrames());
-        opts.nextFrames(m_docPref.onionskin.nextFrames());
-        opts.opacityBase(m_docPref.onionskin.opacityBase());
-        opts.opacityStep(m_docPref.onionskin.opacityStep());
-        opts.layer(m_docPref.onionskin.currentLayer() ? m_layer: nullptr);
-
-        FrameTag* tag = nullptr;
-        if (m_docPref.onionskin.loopTag())
-          tag = m_sprite->frameTags().innerTag(m_frame);
-        opts.loopTag(tag);
-
-        m_renderEngine.setOnionskin(opts);
-      }
-    }
-
-    ExtraCelRef extraCel = m_document->extraCel();
-    if (extraCel && extraCel->type() != render::ExtraType::NONE) {
-      m_renderEngine.setExtraImage(
-        extraCel->type(),
-        extraCel->cel(),
-        extraCel->image(),
-        extraCel->blendMode(),
-        m_layer, m_frame);
-    }
-
-    m_renderEngine.renderSprite(rendered.get(), m_sprite, m_frame,
-      gfx::Clip(0, 0, rc), m_zoom);
-
-    m_renderEngine.removeExtraImage();
+    renderSpriteArea(rendered.get(), gfx::Clip(0, 0, rc), m_zoom);
   }
   catch (const std::exception& e) {
     Console::showException(e);
@@ -546,6 +563,129 @@ void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& sprite
   }
 }
 
+void Editor::drawOneTrixelSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& spriteRectToDraw)
+{
+  const render::Projection proj = projection();
+  const gfx::Rect spriteBounds = m_sprite->bounds();
+  const gfx::Rect cellsToDraw = spriteBounds.createIntersection(spriteRectToDraw);
+  if (cellsToDraw.isEmpty())
+    return;
+
+  // Canvas pixels covered by these cells. A cell is two columns wide.
+  const gfx::Size canvasSize = proj.canvasSize(m_sprite->width(), m_sprite->height());
+  gfx::Rect rc(proj.applyX(cellsToDraw.x), proj.applyY(cellsToDraw.y), 0, 0);
+  rc.w = proj.applyX(cellsToDraw.x2()+1) - rc.x;
+  rc.h = proj.applyY(cellsToDraw.y2()) - rc.y;
+  rc &= gfx::Rect(canvasSize);
+
+  int dest_x = m_padding.x + rc.x;
+  int dest_y = m_padding.y + rc.y;
+
+  // Clip from graphics/screen
+  const gfx::Rect& clip = g->getClipBounds();
+  if (dest_x < clip.x) {
+    rc.x += clip.x - dest_x;
+    rc.w -= clip.x - dest_x;
+    dest_x = clip.x;
+  }
+  if (dest_y < clip.y) {
+    rc.y += clip.y - dest_y;
+    rc.h -= clip.y - dest_y;
+    dest_y = clip.y;
+  }
+  if (dest_x+rc.w > clip.x+clip.w)
+    rc.w = clip.x+clip.w-dest_x;
+  if (dest_y+rc.h > clip.y+clip.h)
+    rc.h = clip.y+clip.h-dest_y;
+  if (rc.isEmpty())
+    return;
+
+  const gfx::Rect cells =
+    render::trixel_cells_for_canvas_rect(rc, proj).createIntersection(spriteBounds);
+
+  SkinTheme* theme = static_cast<SkinTheme*>(this->theme());
+  const gfx::Color face = theme->colors.editorFace();
+  const doc::color_t outside = doc::rgba(gfx::getr(face), gfx::getg(face), gfx::getb(face), 255);
+
+  if (!m_renderBuffer)
+    m_renderBuffer.reset(new doc::ImageBuffer());
+
+  std::unique_ptr<Image> rendered;
+  try {
+    rendered.reset(Image::create(IMAGE_RGB, rc.w, rc.h, m_renderBuffer));
+
+    if (cells.isEmpty()) {
+      clear_image(rendered.get(), outside);
+    }
+    else {
+      m_document->notifyExposeSpritePixels(m_sprite, gfx::Region(cells));
+
+      // Compose layers in cell space (one color per cell), then draw
+      // the triangles of those cells.
+      std::unique_ptr<Image> cellImage(Image::create(IMAGE_RGB, cells.w, cells.h));
+      renderSpriteArea(cellImage.get(), gfx::Clip(0, 0, cells), render::Zoom(1, 1));
+
+      render::rasterize_trixels(rendered.get(), rc.origin(),
+                                cellImage.get(), cells.origin(),
+                                spriteBounds, proj, outside);
+    }
+  }
+  catch (const std::exception& e) {
+    Console::showException(e);
+    return;
+  }
+
+  static she::Surface* tmp;
+  if (!tmp || tmp->width() < rc.w || tmp->height() < rc.h) {
+    if (tmp)
+      tmp->dispose();
+    tmp = she::instance()->createRgbaSurface(rc.w, rc.h);
+  }
+
+  if (tmp->nativeHandle()) {
+    convert_image_to_surface(rendered.get(), m_sprite->palette(m_frame),
+      tmp, 0, 0, 0, 0, rc.w, rc.h);
+    g->blit(tmp, 0, 0, dest_x, dest_y, rc.w, rc.h);
+    m_brushPreview.invalidateRegion(
+      gfx::Region(gfx::Rect(dest_x, dest_y, rc.w, rc.h)));
+  }
+}
+
+// Draws the triangle lattice: the row lines and the two diagonal
+// families (i+j = k and i-j = k, see TRIXEL_GEOMETRY.md).
+void Editor::drawTrixelGrid(Graphics* g, const gfx::Rect& spriteBounds, const app::Color& color, int alpha)
+{
+  if ((m_flags & kShowGrid) == 0)
+    return;
+
+  gfx::Color c = color_utils::color_for_ui(color);
+  c = gfx::rgba(gfx::getr(c), gfx::getg(c), gfx::getb(c), alpha);
+
+  const render::Projection proj = projection();
+  const double s = proj.zoom().scale();
+  const int w = m_sprite->width();
+  const int h = m_sprite->height();
+  auto pt = [&](int i, int j) {
+    return gfx::Point(spriteBounds.x + int(std::floor(i * s)),
+                      spriteBounds.y + int(std::floor(j * doc::trixel::kRowHeight * s)));
+  };
+
+  // Horizontal edges on row line j belong to the cells with x+j odd.
+  for (int j=0; j<=h; ++j) {
+    int x0 = ((j & 1) ? 0: 1);
+    int x1 = w-1 - (((w-1+j) & 1) ? 0: 1);
+    if (x0 <= x1)
+      g->drawLine(c, pt(x0, j), pt(x1+2, j));
+  }
+
+  // Lines with i+j constant go up-right; lines with i-j constant go
+  // down-right. Both only pass through vertices where i+j is odd.
+  for (int k=1; k<=w+1+h; k+=2)
+    g->drawLine(c, pt(k, 0), pt(k-h, h));
+  for (int k=-h+((h+1)&1); k<=w+1; k+=2)
+    g->drawLine(c, pt(k, 0), pt(k+h, h));
+}
+
 void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
 {
   gfx::Rect rc = _rc;
@@ -555,12 +695,14 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     rc.inflate(int(1./m_zoom.scale()), int(1./m_zoom.scale()));
 
   gfx::Rect client = clientBounds();
+  gfx::Size canvasSize = projection().canvasSize(m_sprite->width(), m_sprite->height());
   gfx::Rect spriteRect(
     client.x + m_padding.x,
     client.y + m_padding.y,
-    m_zoom.apply(m_sprite->width()),
-    m_zoom.apply(m_sprite->height()));
+    canvasSize.w, canvasSize.h);
   gfx::Rect enclosingRect = spriteRect;
+  // Tiled mode is not supported for trixel sprites yet.
+  const bool tiledAllowed = !m_sprite->isTrixel();
 
   // Draw the main sprite at the center.
   drawOneSpriteUnclippedRect(g, rc, 0, 0);
@@ -569,7 +711,7 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
   outside.createSubtraction(outside, gfx::Region(spriteRect));
 
   // Document preferences
-  if (int(m_docPref.tiled.mode()) & int(filters::TiledMode::X_AXIS)) {
+  if (tiledAllowed && (int(m_docPref.tiled.mode()) & int(filters::TiledMode::X_AXIS))) {
     drawOneSpriteUnclippedRect(g, rc, -spriteRect.w, 0);
     drawOneSpriteUnclippedRect(g, rc, +spriteRect.w, 0);
 
@@ -577,7 +719,7 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     outside.createSubtraction(outside, gfx::Region(enclosingRect));
   }
 
-  if (int(m_docPref.tiled.mode()) & int(filters::TiledMode::Y_AXIS)) {
+  if (tiledAllowed && (int(m_docPref.tiled.mode()) & int(filters::TiledMode::Y_AXIS))) {
     drawOneSpriteUnclippedRect(g, rc, 0, -spriteRect.h);
     drawOneSpriteUnclippedRect(g, rc, 0, +spriteRect.h);
 
@@ -585,7 +727,7 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
     outside.createSubtraction(outside, gfx::Region(enclosingRect));
   }
 
-  if (m_docPref.tiled.mode() == filters::TiledMode::BOTH) {
+  if (tiledAllowed && m_docPref.tiled.mode() == filters::TiledMode::BOTH) {
     drawOneSpriteUnclippedRect(g, rc, -spriteRect.w, -spriteRect.h);
     drawOneSpriteUnclippedRect(g, rc, +spriteRect.w, -spriteRect.h);
     drawOneSpriteUnclippedRect(g, rc, -spriteRect.w, +spriteRect.h);
@@ -621,12 +763,15 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
           alpha = MID(0, alpha, 255);
         }
 
-        drawGrid(g, enclosingRect, Rect(0, 0, 1, 1),
-          m_docPref.pixelGrid.color(), alpha);
+        if (m_sprite->isTrixel())
+          drawTrixelGrid(g, enclosingRect, m_docPref.pixelGrid.color(), alpha);
+        else
+          drawGrid(g, enclosingRect, Rect(0, 0, 1, 1),
+            m_docPref.pixelGrid.color(), alpha);
       }
 
-      // Draw the grid
-      if (m_docPref.show.grid() && m_globPref.show.showExtras()) {
+      // Draw the grid (the rectangular grid is not supported for trixel sprites yet)
+      if (m_docPref.show.grid() && m_globPref.show.showExtras() && !m_sprite->isTrixel()) {
         gfx::Rect gridrc = m_docPref.grid.bounds();
         if (m_zoom.apply(gridrc.w) > 2 &&
           m_zoom.apply(gridrc.h) > 2) {
@@ -782,7 +927,7 @@ void Editor::drawMask(Graphics* g)
 
   for (const auto& seg : *m_document->getMaskBoundaries()) {
     CheckedDrawMode checked(g, m_antsOffset);
-    gfx::Rect bounds = m_zoom.apply(seg.bounds());
+    gfx::Rect bounds = projection().apply(seg.bounds());
 
     if (m_zoom.scale() >= 1.0) {
       if (!seg.open()) {
@@ -979,9 +1124,10 @@ gfx::Point Editor::screenToEditor(const gfx::Point& pt)
   Rect vp = view->viewportBounds();
   Point scroll = view->viewScroll();
 
-  return gfx::Point(
-    m_zoom.remove(pt.x - vp.x + scroll.x - m_padding.x),
-    m_zoom.remove(pt.y - vp.y + scroll.y - m_padding.y));
+  // Exact cell under the pixel (a triangle for trixel sprites).
+  return projection().cellAt(
+    pt.x - vp.x + scroll.x - m_padding.x,
+    pt.y - vp.y + scroll.y - m_padding.y);
 }
 
 Point Editor::editorToScreen(const gfx::Point& pt)
@@ -990,9 +1136,19 @@ Point Editor::editorToScreen(const gfx::Point& pt)
   Rect vp = view->viewportBounds();
   Point scroll = view->viewScroll();
 
+  // For trixel sprites this is the top-left of the cell bounding box.
+  render::Projection proj = projection();
   return Point(
-    (vp.x - scroll.x + m_padding.x + m_zoom.apply(pt.x)),
-    (vp.y - scroll.y + m_padding.y + m_zoom.apply(pt.y)));
+    (vp.x - scroll.x + m_padding.x + proj.applyX(pt.x)),
+    (vp.y - scroll.y + m_padding.y + proj.applyY(pt.y)));
+}
+
+gfx::Point Editor::trixelVertexToScreen(const gfx::Point& v)
+{
+  gfx::Point origin = editorToScreen(gfx::Point(0, 0));
+  double s = m_zoom.scale();
+  return gfx::Point(origin.x + int(std::floor(v.x * s)),
+                    origin.y + int(std::floor(v.y * doc::trixel::kRowHeight * s)));
 }
 
 Rect Editor::screenToEditor(const Rect& rc)
@@ -1004,9 +1160,14 @@ Rect Editor::screenToEditor(const Rect& rc)
 
 Rect Editor::editorToScreen(const Rect& rc)
 {
+  // A trixel cell is two columns wide, so a cell rectangle covers one
+  // more column on the right.
+  gfx::Point p2 = rc.point2();
+  if (m_sprite && m_sprite->isTrixel())
+    ++p2.x;
   return gfx::Rect(
     editorToScreen(rc.origin()),
-    editorToScreen(rc.point2()));
+    editorToScreen(p2));
 }
 
 void Editor::addObserver(EditorObserver* observer)
@@ -1048,8 +1209,8 @@ void Editor::centerInSpritePoint(const gfx::Point& spritePos)
   Rect vp = view->viewportBounds();
 
   gfx::Point scroll(
-    m_padding.x - (vp.w/2) + m_zoom.apply(1)/2 + m_zoom.apply(spritePos.x),
-    m_padding.y - (vp.h/2) + m_zoom.apply(1)/2 + m_zoom.apply(spritePos.y));
+    m_padding.x - (vp.w/2) + projection().applyX(1)/2 + projection().applyX(spritePos.x),
+    m_padding.y - (vp.h/2) + projection().applyY(1)/2 + projection().applyY(spritePos.y));
 
   updateEditor();
   setEditorScroll(scroll);
@@ -1352,8 +1513,9 @@ void Editor::onSizeHint(SizeHintEvent& ev)
 
   if (m_sprite) {
     gfx::Point padding = calcExtraPadding(m_zoom);
-    sz.w = m_zoom.apply(m_sprite->width()) + padding.x*2;
-    sz.h = m_zoom.apply(m_sprite->height()) + padding.y*2;
+    gfx::Size canvasSize = projection().canvasSize(m_sprite->width(), m_sprite->height());
+    sz.w = canvasSize.w + padding.x*2;
+    sz.h = canvasSize.h + padding.y*2;
   }
   else {
     sz.w = 4;
@@ -1494,6 +1656,22 @@ void Editor::setZoomAndCenterInMouse(const Zoom& zoom,
       screenPos = mousePos;
       break;
   }
+  if (m_sprite->isTrixel()) {
+    // Keep the world point under screenPos at the same screen position.
+    gfx::Point scroll = view->viewScroll();
+    double wx = (screenPos.x - vp.x + scroll.x - m_padding.x) / m_zoom.scale();
+    double wy = (screenPos.y - vp.y + scroll.y - m_padding.y) / m_zoom.scale();
+    gfx::Point padding = calcExtraPadding(zoom);
+    gfx::Point scrollPos(
+      padding.x - (screenPos.x-vp.x) + int(std::floor(wx * zoom.scale())),
+      padding.y - (screenPos.y-vp.y) + int(std::floor(wy * zoom.scale())));
+    setZoom(zoom);
+    updateEditor();
+    setEditorScroll(scrollPos);
+    flushRedraw();
+    return;
+  }
+
   spritePos = screenToEditor(screenPos);
 
   if (zoomBehavior == ZoomBehavior::MOUSE &&
@@ -1715,9 +1893,11 @@ gfx::Point Editor::calcExtraPadding(const Zoom& zoom)
   View* view = View::getView(this);
   if (view) {
     Rect vp = view->viewportBounds();
+    gfx::Size canvasSize = render::Projection(zoom, m_sprite->cellShape())
+      .canvasSize(m_sprite->width(), m_sprite->height());
     return gfx::Point(
-      std::max<int>(vp.w/2, vp.w - zoom.apply(m_sprite->width())),
-      std::max<int>(vp.h/2, vp.h - zoom.apply(m_sprite->height())));
+      std::max<int>(vp.w/2, vp.w - canvasSize.w),
+      std::max<int>(vp.h/2, vp.h - canvasSize.h));
   }
   else
     return gfx::Point(0, 0);

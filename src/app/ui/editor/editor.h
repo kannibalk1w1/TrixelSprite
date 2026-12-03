@@ -24,6 +24,7 @@
 #include "doc/image_buffer.h"
 #include "filters/tiled_mode.h"
 #include "gfx/fwd.h"
+#include "render/projection.h"
 #include "render/zoom.h"
 #include "ui/base.h"
 #include "ui/cursor_type.h"
@@ -130,6 +131,8 @@ namespace app {
     void setFrame(frame_t frame);
 
     const render::Zoom& zoom() const { return m_zoom; }
+    // Zoom plus cell shape of the active sprite.
+    render::Projection projection() const;
     const gfx::Point& padding() const { return m_padding; }
 
     void setZoom(const render::Zoom& zoom);
@@ -150,6 +153,8 @@ namespace app {
     gfx::Point editorToScreen(const gfx::Point& pt);
     gfx::Rect screenToEditor(const gfx::Rect& rc);
     gfx::Rect editorToScreen(const gfx::Rect& rc);
+    // Screen position of an integer trixel lattice vertex.
+    gfx::Point trixelVertexToScreen(const gfx::Point& vertex);
 
     void addObserver(EditorObserver* observer);
     void removeObserver(EditorObserver* observer);
@@ -257,6 +262,9 @@ namespace app {
     // You should setup the clip of the screen before calling this
     // routine.
     void drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& rc, int dx, int dy);
+    void drawOneTrixelSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& rc);
+    void renderSpriteArea(doc::Image* dst, const gfx::Clip& area, const render::Zoom& zoom);
+    void drawTrixelGrid(ui::Graphics* g, const gfx::Rect& spriteBounds, const app::Color& color, int alpha);
 
     gfx::Point calcExtraPadding(const render::Zoom& zoom);
 

@@ -1,0 +1,161 @@
+# Trixel Geometry Specification
+
+Version 1 (lattice convention `rows-v1`). Implemented in
+`src/doc/trixel_geometry.{h,cpp}` and tested in
+`src/doc/trixel_geometry_tests.cpp`.
+
+This document is the authoritative definition of how logical trixel cells
+map to geometry. File formats, exporters and external readers (for example
+a Godot importer) must follow it.
+
+## 1. Cells
+
+A trixel sprite of `W × H` cells stores one colour per cell in an ordinary
+image buffer. Cell `(x, y)` is buffer entry `(x, y)`, with
+`0 ≤ x < W` and `0 ≤ y < H`.
+
+- `y` is the **row**. Rows are horizontal bands of triangles.
+- `x` is the **position within the row**. Adjacent `x` values alternate
+  between upward- and downward-pointing triangles.
+- **Orientation:** cell `(x, y)` points **up** when `x + y` is even, and
+  **down** when it is odd. Orientation is never stored; it is always derived.
+  The rule also holds for negative coordinates (two's-complement `&1`).
+
+```
+row 0:   ▲▼▲▼▲▼      x = 0 1 2 3 4 5   (x+y even → ▲)
+row 1:   ▼▲▼▲▼▲
+row 2:   ▲▼▲▼▲▼
+```
+
+## 2. World space
+
+All triangles are equilateral.
+
+- One world X unit = **half a triangle edge**.
+- One row is `√3` world units tall (`kRowHeight`), so the edge length is `2`
+  and the triangle height is `√3`.
+- Cell `(x, y)` covers X in `[x, x+2]` and Y in `[y·√3, (y+1)·√3]`. Y grows
+  downwards, as on screen.
+- A canvas of `W × H` cells is `(W+1) × H·√3` world units. The extra half
+  edge appears because cells overlap by half an edge. The left and right
+  canvas edges are zigzags. The space outside the zigzag is not part of the
+  sprite.
+
+At editor zoom `z`, one world unit is `z` screen pixels. A trixel sprite at
+100% zoom therefore has 2-pixel-wide triangles, just as a pixel sprite has
+1-pixel squares.
+
+## 3. Integer lattice vertices
+
+Triangle corners are integer lattice points `(i, j)` with world position
+`(i, j·√3)`. Every vertex satisfies **`i + j` odd**. Vertices are listed
+clockwise on screen:
+
+| Orientation | v0 | v1 | v2 |
+|-------------|----|----|----|
+| Up (`x+y` even) | `(x+1, y)` apex | `(x+2, y+1)` | `(x, y+1)` |
+| Down (`x+y` odd) | `(x, y)` | `(x+2, y)` | `(x+1, y+1)` apex |
+
+All geometry an exporter needs comes from integers. Floating point is only
+used when you finally multiply `j` by `√3` and by a scale factor.
+
+- Centroid: `(x+1, (y + 2/3)·√3)` for up, `(x+1, (y + 1/3)·√3)` for down.
+
+## 4. Point → cell (hit test)
+
+For a world point `(u, v)`:
+
+```
+r  = floor(v / √3)            row
+fy = v/√3 − r                 0 at the row top, 1 at the bottom
+k  = floor(u)                 half-edge column strip [k, k+1)
+fx = u − k
+if cell (k, r) is up:   inside (k, r) when fx + fy ≥ 1, else (k−1, r)
+if cell (k, r) is down: inside (k, r) when fx ≥ fy,     else (k−1, r)
+```
+
+Points on a shared diagonal edge belong to the cell on the right. Points on
+a row line belong to the lower row. Every point therefore has exactly one
+owner.
+
+The test suite checks this against an independent point-in-triangle test for
+200,000 random points, including negative coordinates.
+
+**Screen pixels:** a pixel belongs to the cell under its centre,
+`((px + 0.5)/z, (py + 0.5)/z)` (`render::Projection::cellAt`). The editor's
+mouse hit test and the rasteriser both use this one function. As a result:
+
+- no seams or overlaps at any zoom,
+- the hovered triangle is always the drawn triangle,
+- a partial redraw is identical to a full redraw (tested).
+
+## 5. Topology
+
+Edge-connected neighbours of `(x, y)` (exactly three):
+
+- left `(x−1, y)` and right `(x+1, y)`,
+- below `(x, y+1)` when up; above `(x, y−1)` when down.
+
+Each neighbour has the opposite orientation and shares exactly two vertices
+(one edge) with the cell. The other 9 cells around a cell touch it only at a
+vertex. Flood fill and other connectivity operations must use edge
+neighbours.
+
+### Lattice lines
+
+There are three families of lattice lines, each through vertices only:
+
+- rows: `j = const`,
+- rising diagonals: `i + j = k` (k odd),
+- falling diagonals: `i − j = k` (k odd).
+
+A triangle is the region between consecutive lines of all three families.
+That gives the planned integer **triple coordinates** used for exact
+60°/120°/180° rotation and for reflection on the three lattice axes. A
+rotation by 60° permutes the three families (with sign changes). On integer
+triples that is a permutation and negation, which cannot accumulate
+floating-point error.
+
+The exact `(x, y) ↔ triple` mapping will be defined and tested in M4 before
+any transform code uses it.
+
+### Valid rotation centres
+
+- **Lattice vertex:** 6-fold (60° steps).
+- **Triangle centroid:** 3-fold (120° steps).
+- **Edge midpoint:** 2-fold (180°).
+
+Rotations around any other point do not map the lattice onto itself and must
+not be offered as lossless.
+
+### Reflection axes
+
+- Vertical lines through vertices or through cell centres (`u = integer`):
+  these keep each row and preserve orientation.
+- The lines at 60° and 120° that the lattice lines define.
+
+Horizontal reflection (top to bottom) maps up triangles to down triangles in
+mirrored rows. It is lossless only around row lines, and it changes parity by
+one row.
+
+## 6. Parity and offsets
+
+Moving cell data by `(dx, dy)` keeps every orientation only when `dx + dy` is
+even. Any operation that offsets cell data must do one of these:
+
+- keep `dx + dy` even,
+- pad by one cell (as `NewSpriteFromSelection` does: it adds one empty
+  column when the selection origin is odd),
+- report clearly that orientation changes.
+
+This affects cel offsets, trimming, cropping, paste position, moving
+selections and canvas-resize anchors. Audit items are in KNOWN_ISSUES.md.
+
+## 7. Stroke traversal (planned M2)
+
+M1 interpolates freehand strokes with the existing index-space Bresenham.
+Consecutive cells are then edge- or vertex-connected; vertex-only steps are
+visually continuous but not edge-connected. M2 adds an edge-connected
+traversal: it walks the triangles crossed by the world-space segment between
+the two cell centroids and reuses `cellAt` for each crossing. This gives a
+deterministic "4-connected" trixel line.

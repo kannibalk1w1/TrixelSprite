@@ -59,6 +59,7 @@ add_library(doc-lib
   sort_palette.cpp
   sprite.cpp
   sprites.cpp
+  trixel_geometry.cpp
   string_io.cpp
   subobjects_io.cpp
   user_data_io.cpp)

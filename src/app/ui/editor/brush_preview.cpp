@@ -360,6 +360,10 @@ void BrushPreview::forEachBrushPixel(
   if (m_type & BRUSH_BOUNDARIES)
     traceBrushBoundaries(g, spritePos, color, pixelDelegate);
 
+  // Outline of the triangle under the mouse.
+  if (m_editor->sprite() && m_editor->sprite()->isTrixel())
+    traceTrixelCell(g, spritePos, color, pixelDelegate);
+
   // Depending on the editor zoom, maybe we need subpixel movement (a
   // little dot inside the active pixel)
   if (m_editor->zoom().scale() >= 4.0)
@@ -433,6 +437,32 @@ void BrushPreview::traceSelectionCrossPixels(
 }
 
 //////////////////////////////////////////////////////////////////////
+void BrushPreview::traceTrixelCell(ui::Graphics* g,
+                                   const gfx::Point& cell,
+                                   gfx::Color color,
+                                   PixelDelegate pixelDelegate)
+{
+  gfx::Point v[3];
+  doc::trixel::cellVertices(cell, v);
+  for (int e=0; e<3; ++e) {
+    gfx::Point a = m_editor->trixelVertexToScreen(v[e]);
+    gfx::Point b = m_editor->trixelVertexToScreen(v[(e+1)%3]);
+
+    // Bresenham line from a to b.
+    int dx = std::abs(b.x-a.x), sx = (a.x < b.x ? 1: -1);
+    int dy = -std::abs(b.y-a.y), sy = (a.y < b.y ? 1: -1);
+    int err = dx + dy;
+    while (true) {
+      (this->*pixelDelegate)(g, a, color);
+      if (a == b)
+        break;
+      int e2 = 2*err;
+      if (e2 >= dy) { err += dy; a.x += sx; }
+      if (e2 <= dx) { err += dx; a.y += sy; }
+    }
+  }
+}
+
 // Current Brush Bounds
 
 void BrushPreview::traceBrushBoundaries(ui::Graphics* g,

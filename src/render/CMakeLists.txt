@@ -5,6 +5,7 @@ add_library(render-lib
   get_sprite_pixel.cpp
   quantization.cpp
   render.cpp
+  trixel_raster.cpp
   zoom.cpp)
 
 target_link_libraries(render-lib

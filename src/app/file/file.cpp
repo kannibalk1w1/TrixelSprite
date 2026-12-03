@@ -231,6 +231,15 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context,
     return fop.release();
   }
 
+  // A format without trixel support would save the cells as square
+  // pixels and the file would show wrong artwork when opened again.
+  if (fop->m_document->sprite()->isTrixel() &&
+      !fop->m_format->support(FILE_SUPPORT_TRIXEL)) {
+    fop->setError("Trixel sprites can't be saved as \"%s\" files yet.\n"
+                  "The triangle cell shape would be lost.\n", extension.c_str());
+    return fop.release();
+  }
+
   // Warnings
   std::string warnings;
   bool fatal = false;

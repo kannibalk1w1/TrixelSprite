@@ -367,6 +367,8 @@ Document* Document::duplicate(DuplicateType type) const
       sourceSprite->height(),
       sourceSprite->palette(frame_t(0))->size()));
 
+  spriteCopyPtr->setCellShape(sourceSprite->cellShape());
+
   std::unique_ptr<Document> documentCopy(new Document(spriteCopyPtr.get()));
   Sprite* spriteCopy = spriteCopyPtr.release();
 
