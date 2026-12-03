@@ -21,8 +21,9 @@
 Saving and data:
 - Trixel sprites can only be saved as `.trixel`. Other formats refuse them
   on purpose (FILE_FORMAT.md §1).
-- Crash recovery (`app/crash/`) does not store the cell shape yet. A
-  recovered trixel session would reopen as a pixel sprite.
+- Crash recovery keeps the cell shape for the normal "Open" action. The
+  fallback "raw images" recovery modes (`read_document_with_raw_images`)
+  still create square-pixel sprites.
 - Export (PNG, sprite sheet, GIF) is blocked by the same save guard.
   Rasterised export is M2.
 

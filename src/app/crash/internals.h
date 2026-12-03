@@ -18,6 +18,10 @@ namespace crash {
 
   const uint32_t MAGIC_NUMBER = 0x454E4946; // 'FINE' in ASCII
 
+  // Marks the optional cell shape after the sprite data. Older backups
+  // do not have it and are read as square-pixel sprites.
+  const uint32_t CELL_SHAPE_MARKER = 0x48535254; // 'TRSH' in ASCII
+
   class ObjVersions {
   public:
     ObjVersions() {

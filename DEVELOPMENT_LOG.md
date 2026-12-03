@@ -3,6 +3,20 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M2.2 crash recovery keeps the cell shape
+
+- `app/crash/write_document.cpp` appends `CELL_SHAPE_MARKER` ('TRSH') and a
+  byte for the cell shape after the sprite record. `read_document.cpp` reads it
+  when present. The backup format has no version field, so a tagged trailer
+  keeps old backups readable: they load as square-pixel sprites.
+- Added `doc::is_valid_cell_shape()`.
+- Verified in the UI:
+  - set the recovery period to 1 min in a scratch profile;
+  - painted a hexagon on a trixel sprite;
+  - waited for the backup (`spr-7.1` ends with `TRSH 01`), then `kill -9`;
+  - relaunched, then Recover Lost Sprites › Open: the sprite came back as a
+    trixel sprite with the hexagon intact.
+
 ## 2026-12-03 — M2.1 native `.trixel` format
 
 - Project owner decisions: stay a fork (not a plugin); add hexels as an M2

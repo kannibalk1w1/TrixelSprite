@@ -21,6 +21,10 @@ namespace doc {
     Triangle = 1,
   };
 
+  inline bool is_valid_cell_shape(int value) {
+    return value == int(CellShape::Square) || value == int(CellShape::Triangle);
+  }
+
   // Equilateral triangle lattice with horizontal rows.
   //
   // Cell (x, y) is entry (x, y) of a normal image buffer. Cells in one

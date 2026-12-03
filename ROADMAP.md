@@ -41,8 +41,9 @@ Order matters. Each item is a separate commit.
    `src/app/file/trixel_format.cpp`, `FILE_SUPPORT_TRIXEL`). Round-trip tests
    check lossless and byte-identical re-encoding. Verified in the UI: save,
    reopen, and decode the file with plain Python.
-2. Crash recovery (`app/crash/write_document.cpp`, `read_document.cpp`)
-   stores the cell shape.
+2. ✅ Crash recovery stores the cell shape in a tagged trailer (`TRSH`).
+   Older backups still load as pixel sprites. Verified: a killed session was
+   recovered as a trixel sprite.
 3. JSON cell export (FILE_FORMAT.md §4). Schema document.
 4. Standalone reference renderer (`tools/trixel-viewer/`, plain HTML/JS).
    It renders at several resolutions, builds a triangle mesh, and recolours

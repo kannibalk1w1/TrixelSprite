@@ -118,6 +118,10 @@ private:
     write32(s, spr->frameTags().size());
     for (FrameTag* frtag : spr->frameTags())
       write32(s, frtag->id());
+
+    // Cell shape (TriSprite)
+    write32(s, CELL_SHAPE_MARKER);
+    write8(s, static_cast<int>(spr->cellShape()));
   }
 
   void writeLayerStructure(std::ofstream& s, Layer* lay) {

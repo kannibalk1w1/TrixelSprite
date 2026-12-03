@@ -273,6 +273,16 @@ private:
       }
     }
 
+    // Cell shape (TriSprite). Missing in older backups.
+    uint32_t marker = read32(s);
+    if (s && marker == CELL_SHAPE_MARKER) {
+      int shape = read8(s);
+      if (s && doc::is_valid_cell_shape(shape))
+        spr->setCellShape(doc::CellShape(shape));
+      else
+        Console().printf("Invalid cell shape #%d\n", shape);
+    }
+
     return spr.release();
   }
 
