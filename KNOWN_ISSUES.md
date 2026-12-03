@@ -52,8 +52,6 @@ Editing:
   not use LibreSprite's sub-pixel centring logic.
 
 UI:
-- The New Sprite dialog still shows the "px" suffix for width/height; the
-  values are in cells for trixel sprites.
 - The menu item is still called "Pixel Grid"; for trixel sprites it toggles
   the triangle grid.
 - The checkerboard background is computed in cell space, so tiles are

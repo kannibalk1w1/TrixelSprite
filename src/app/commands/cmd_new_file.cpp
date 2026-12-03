@@ -242,8 +242,17 @@ void NewFileCommand::onExecute(Context* context)
   // Select background color
   window.bgColor()->setSelectedItem(bg);
 
-  // Select cell shape
+  // Select cell shape. Sizes of trixel sprites are in cells.
   window.cellShape()->setSelectedItem(cellShape);
+  auto updateUnits = [&window]{
+    const char* units = (window.cellShape()->selectedItem() == 1 ? " cells": "px");
+    window.width()->setSuffix(units);
+    window.height()->setSuffix(units);
+    window.width()->invalidate();
+    window.height()->invalidate();
+  };
+  updateUnits();
+  window.cellShape()->ItemChange.connect([&](ButtonSet::Item*){ updateUnits(); });
 
   // Open the window
   window.openWindowInForeground();

@@ -56,7 +56,7 @@ Order matters. Each item is a separate commit.
 6. ✅ Edge-connected stroke traversal for freehand, line, curve and
    pixel-perfect tools (TRIXEL_GEOMETRY.md §7). Verified on fast strokes in
    the UI, with connectivity checked from the saved file.
-7. New Sprite dialog: show "cells" instead of "px" for trixel sprites.
+7. ✅ New Sprite dialog shows "cells" instead of "px" for trixel sprites.
 8. **Hexel sprites** (added 2026-12-03 at the project owner's request):
    - `CellShape::Hexagon` with a `doc::hex` geometry module and tests: hit
      test, 6 neighbours, vertices, canvas size;
