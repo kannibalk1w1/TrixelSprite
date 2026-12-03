@@ -48,7 +48,6 @@ Editing:
   Their outline cursor (`BRUSH_BOUNDARIES`) is drawn from cell bounding boxes,
   so it does not match the triangle shape exactly. The eraser defaults to an
   8-cell brush.
-- Flood fill uses square 4/8-connectivity, not triangle edge connectivity (M4).
 - Selection marching ants, layer edges and transform handles use cell
   bounding boxes, not triangle outlines.
 - Flip, rotate, sprite size, Edit › Shift (wrap) and the transform scale and

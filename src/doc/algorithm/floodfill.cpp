@@ -17,11 +17,14 @@
 
 #include "base/base.h"
 #include "doc/algo.h"
+#include "doc/hex_geometry.h"
 #include "doc/image.h"
+#include "doc/image_impl.h"
 #include "doc/mask.h"
 #include "doc/primitives.h"
 #include "doc/primitives_fast.h"
 
+#include <algorithm>
 #include <climits>
 #include <cmath>
 #include <vector>
@@ -419,6 +422,118 @@ void floodfill(const Image* image,
       }
     }
   } while (!done);
+}
+
+namespace {
+
+template<typename ImageTraits>
+void fill_cells(const Image* image, const Mask* mask, int x, int y,
+                const gfx::Rect& bounds, color_t srcColor, int tolerance,
+                CellShape shape, const gfx::Point& origin,
+                void* data, AlgoHLine proc)
+{
+  auto inside = [&](int u, int v) {
+    if (!bounds.contains(u, v))
+      return false;
+    if (mask && (!mask->bounds().contains(u, v) ||
+                 (mask->bitmap() &&
+                  !get_pixel_fast<BitmapTraits>(mask->bitmap(),
+                                                u - mask->bounds().x,
+                                                v - mask->bounds().y))))
+      return false;
+    return color_equal<ImageTraits>(
+      get_pixel_fast<ImageTraits>(image, u, v), srcColor, tolerance);
+  };
+  if (!inside(x, y))
+    return;
+
+  std::vector<uint8_t> visited(size_t(bounds.w) * bounds.h, 0);
+  auto index = [&](int u, int v) { return size_t(v - bounds.y) * bounds.w + (u - bounds.x); };
+  std::vector<std::vector<int>> rows(bounds.h);
+  std::vector<gfx::Point> stack;
+  stack.push_back(gfx::Point(x, y));
+  visited[index(x, y)] = 1;
+
+  while (!stack.empty()) {
+    const gfx::Point c = stack.back();
+    stack.pop_back();
+    rows[c.y - bounds.y].push_back(c.x);
+
+    // Neighbours are computed in sprite coordinates.
+    const gfx::Point sc = c + origin;
+    gfx::Point n[6];
+    int count;
+    switch (shape) {
+      case CellShape::Triangle: trixel::cellNeighbours(sc, n); count = 3; break;
+      case CellShape::Hexagon: hex::cellNeighbours(sc, n); count = 6; break;
+      default:
+        n[0] = gfx::Point(sc.x-1, sc.y); n[1] = gfx::Point(sc.x+1, sc.y);
+        n[2] = gfx::Point(sc.x, sc.y-1); n[3] = gfx::Point(sc.x, sc.y+1);
+        count = 4;
+        break;
+    }
+    for (int k=0; k<count; ++k) {
+      const gfx::Point q = n[k] - origin;
+      if (!bounds.contains(q) || visited[index(q.x, q.y)])
+        continue;
+      visited[index(q.x, q.y)] = 1;
+      if (inside(q.x, q.y))
+        stack.push_back(q);
+    }
+  }
+
+  // Report the filled cells as horizontal runs.
+  for (int r=0; r<bounds.h; ++r) {
+    std::vector<int>& xs = rows[r];
+    if (xs.empty())
+      continue;
+    std::sort(xs.begin(), xs.end());
+    size_t a = 0;
+    for (size_t b=1; b<=xs.size(); ++b) {
+      if (b == xs.size() || xs[b] != xs[b-1] + 1) {
+        (*proc)(xs[a], r + bounds.y, xs[b-1], data);
+        a = b;
+      }
+    }
+  }
+}
+
+} // anonymous namespace
+
+void floodfill_cells(const Image* image,
+                     const Mask* mask,
+                     int x, int y,
+                     const gfx::Rect& bounds,
+                     int tolerance, bool contiguous,
+                     CellShape shape, const gfx::Point& origin,
+                     void* data,
+                     AlgoHLine proc)
+{
+  // Square cells and the non-contiguous mode do not need the cell
+  // topology.
+  if (shape == CellShape::Square || !contiguous) {
+    floodfill(image, mask, x, y, bounds, tolerance, contiguous, data, proc);
+    return;
+  }
+
+  const gfx::Rect area = bounds.createIntersection(image->bounds());
+  if (!area.contains(x, y))
+    return;
+
+  const color_t src = get_pixel(image, x, y);
+  switch (image->pixelFormat()) {
+    case IMAGE_RGB:
+      fill_cells<RgbTraits>(image, mask, x, y, area, src, tolerance, shape, origin, data, proc);
+      break;
+    case IMAGE_GRAYSCALE:
+      fill_cells<GrayscaleTraits>(image, mask, x, y, area, src, tolerance, shape, origin, data, proc);
+      break;
+    case IMAGE_INDEXED:
+      fill_cells<IndexedTraits>(image, mask, x, y, area, src, tolerance, shape, origin, data, proc);
+      break;
+    default:
+      break;
+  }
 }
 
 } // namespace algorithm

@@ -88,7 +88,9 @@ Order matters. Each item is a separate commit.
 
 ## M4 — Advanced editing ⬜
 
-- Edge-connected flood fill (scanline with parity-filtered vertical seeds).
+- ✅ Edge-connected flood fill for trixels (3 neighbours) and hexels (6),
+  in sprite coordinates (`doc::algorithm::floodfill_cells`). Tested on 600
+  random images against independently computed components.
 - Selection boundaries on triangle edges. Copy/paste with parity rules.
 - Triangle and hexagon brushes.
 - Native 60°/120°/180° rotation and the three reflection axes, using integer

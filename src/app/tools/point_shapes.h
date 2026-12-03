@@ -100,13 +100,16 @@ public:
   bool isFloodFill() override { return true; }
 
   void transformPoint(ToolLoop* loop, int x, int y, float pressure) override {
-    doc::algorithm::floodfill(
+    // Trixel and hexel cells connect only through their edges.
+    doc::algorithm::floodfill_cells(
       loop->getFloodFillSrcImage(),
       (loop->useMask() ? loop->getMask(): nullptr),
       x, y,
       floodfillBounds(loop, x, y),
       loop->getTolerance(),
       loop->getContiguous(),
+      loop->sprite()->cellShape(),
+      loop->getCelOrigin(),
       loop, (AlgoHLine)doInkHline);
   }
 
