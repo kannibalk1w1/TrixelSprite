@@ -29,6 +29,9 @@
 #include "doc/blend_internals.h"
 #include "doc/brush.h"
 #include "doc/hex_geometry.h"
+#include "doc/lattice_brush.h"
+
+#include <set>
 #include "doc/cel.h"
 #include "doc/image_impl.h"
 #include "doc/layer.h"
@@ -358,11 +361,12 @@ void BrushPreview::forEachBrushPixel(
   if (m_type & SELECTION_CROSS)
     traceSelectionCrossPixels(g, spritePos, color, 1, pixelDelegate);
 
-  if (m_type & BRUSH_BOUNDARIES)
+  // Trixel/hexel sprites: the outline of the cells that the brush
+  // covers (one cell for size 1).
+  const bool lattice = (m_editor->sprite() && !m_editor->sprite()->isSquare());
+  if ((m_type & BRUSH_BOUNDARIES) && !lattice)
     traceBrushBoundaries(g, spritePos, color, pixelDelegate);
-
-  // Outline of the trixel or hexel under the mouse.
-  if (m_editor->sprite() && !m_editor->sprite()->isSquare())
+  if (lattice)
     traceTrixelCell(g, spritePos, color, pixelDelegate);
 
   // Depending on the editor zoom, maybe we need subpixel movement (a
@@ -443,11 +447,26 @@ void BrushPreview::traceTrixelCell(ui::Graphics* g,
                                    gfx::Color color,
                                    PixelDelegate pixelDelegate)
 {
-  const std::vector<gfx::Point> v =
-    doc::cell_outline(m_editor->sprite()->cellShape(), cell);
-  for (size_t e=0; e<v.size(); ++e) {
-    gfx::Point a = m_editor->trixelVertexToScreen(v[e]);
-    gfx::Point b = m_editor->trixelVertexToScreen(v[(e+1)%v.size()]);
+  const doc::CellShape shape = m_editor->sprite()->cellShape();
+  BrushRef brush = getCurrentBrush();
+  std::vector<gfx::Point> cells;
+  if (brush && brush->type() != kImageBrushType && brush->size() > 1)
+    cells = doc::lattice_brush_cells(
+      shape, brush->type() == kSquareBrushType ? doc::LatticeBrushShape::Triangle:
+                                                 doc::LatticeBrushShape::Round,
+      brush->size(), cell);
+  else
+    cells.push_back(cell);
+
+  gfx::Rect box;
+  for (auto& c : cells) box |= gfx::Rect(c.x, c.y, 1, 1);
+  std::set<std::pair<int,int>> inBrush;
+  for (auto& c : cells) inBrush.insert({c.x, c.y});
+
+  for (const auto& edge : doc::region_outline(
+         shape, box, [&](int u, int v) { return inBrush.count({u, v}) > 0; })) {
+    gfx::Point a = m_editor->trixelVertexToScreen(edge.first);
+    gfx::Point b = m_editor->trixelVertexToScreen(edge.second);
 
     // Bresenham line from a to b.
     int dx = std::abs(b.x-a.x), sx = (a.x < b.x ? 1: -1);

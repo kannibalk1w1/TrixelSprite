@@ -44,10 +44,10 @@ Editing:
 - Rectangle and ellipse tools still trace their outlines in index space.
   The outline cells are edge-connected along rows, but the shapes are
   rectangles and ellipses of cell indices, not lattice-aligned shapes.
-- Brushes larger than 1 cell are square/circle stamps in index space.
-  Their outline cursor (`BRUSH_BOUNDARIES`) is drawn from cell bounding boxes,
-  so it does not match the triangle shape exactly. The eraser defaults to an
-  8-cell brush.
+- Round and square brushes larger than 1 cell are lattice shapes (disc or
+  big triangle; a hexagon for hexels). Brush pressure does not change
+  their size. Image (custom) brushes are still stamped in index space. The
+  eraser defaults to an 8-cell brush.
 - Selection marching ants follow cell edges. Layer edges and transform
   handles still use cell bounding boxes.
 - Flip and rotate (180°, ±60°, ±120°) use exact lattice transforms. 90°

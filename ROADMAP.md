@@ -86,7 +86,7 @@ Order matters. Each item is a separate commit.
 - ✅ Fixed: Export Sprite Sheet used to write raw cell buffers as square
   pixels. It now refuses trixel and hexel sprites.
 
-## M4 — Advanced editing ⬜
+## M4 — Advanced editing ✅ (2026-12-03, one follow-up open)
 
 - ✅ Edge-connected flood fill for trixels (3 neighbours) and hexels (6),
   in sprite coordinates (`doc::algorithm::floodfill_cells`). Tested on 600
@@ -94,7 +94,9 @@ Order matters. Each item is a separate commit.
 - ✅ Selection outlines (marching ants) follow trixel/hexel edges
   (`doc::region_outline`). Magic wand uses the edge-connected fill.
   Copy/paste parity rules were done in M3.
-- Triangle and hexagon brushes.
+- ✅ Lattice brushes: the round type is a lattice disc (hexagon for hexels),
+  the square type is a large triangle of side N (`doc/lattice_brush.*`).
+  The cursor outlines the brush region along cell edges.
 - ✅ Native 60°/120°/180° rotation and lattice mirrors, using integer basis
   coordinates (`doc/lattice_transform.*`). In the editor: Flip H/V,
   Rotate 180° / ±60° / ±120° on cels or the whole sprite. Selection-area
@@ -103,8 +105,9 @@ Order matters. Each item is a separate commit.
   - lattice mirrors (vertical, horizontal, 60°/120° lines);
   - 2-way, 3-way (new "3×" button) and 6-way (new "6×") rotation;
   - combined modes generate the full group (up to 12-fold).
-- Lattice snapping. Disable the square rotate/flip commands for trixel sprites
-  until the native versions exist.
+- Open follow-up: flipping or rotating a selected area, and rotation about
+  triangle centroids and edge midpoints. (Moves already snap to lattice
+  translations, see M3.)
 
 ## M5 — Game development integration ⬜
 

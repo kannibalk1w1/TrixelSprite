@@ -11,6 +11,8 @@
 #include "app/tools/tool_loop.h"
 #include "doc/brush.h"
 #include "doc/compressed_image.h"
+#include "doc/lattice_brush.h"
+#include "doc/sprite.h"
 
 namespace app::tools {
 
@@ -53,6 +55,20 @@ public:
   }
 
   void transformPoint(ToolLoop* loop, int x, int y, float pressure) override {
+    // Trixel/hexel sprites: round and square brushes are made of whole
+    // cells (a lattice disc, or a large triangle for the square type).
+    if (loop->sprite() && !loop->sprite()->isSquare() &&
+        m_brush->type() != kImageBrushType && m_brush->size() > 1) {
+      const gfx::Point origin = loop->getCelOrigin();
+      const auto kind = (m_brush->type() == kSquareBrushType ?
+                         doc::LatticeBrushShape::Triangle:
+                         doc::LatticeBrushShape::Round);
+      for (const gfx::Point& c : doc::lattice_brush_cells(
+             loop->sprite()->cellShape(), kind, m_brush->size(), gfx::Point(x, y) + origin))
+        doInkHline(c.x - origin.x, c.y - origin.y, c.x - origin.x, loop);
+      return;
+    }
+
     auto srcImage = m_brush->image(pressure);
     if (!srcImage)
       return; // brush size == 0

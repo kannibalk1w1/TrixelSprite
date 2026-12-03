@@ -3,6 +3,23 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M4.5 lattice brushes
+
+- `doc/lattice_brush.*`:
+  - round brush = trixels with centroid within `(size−1)·2/√3` (size 2 is
+    the cell and its 3 neighbours);
+  - square-type brush = a big triangle of side N pointing like the clicked
+    cell;
+  - hexels use a hexagon of radius N−1.
+  4 tests: N² cells and N(N+1)/2 same-orientation cells for triangles;
+  edge-connected, 3-fold symmetric discs; 3r(r+1)+1 hexels.
+- `BrushPointShape` stamps these cells on trixel/hexel sprites (in sprite
+  coordinates). The brush cursor outlines the brush region with
+  `region_outline`.
+- UI: a size-3 round brush stamped a 3-fold symmetric cluster; the hover
+  preview and outline match the stamp.
+- M4 is closed, except flipping/rotating a selected area (follow-up).
+
 ## 2026-12-03 — M4.4 lattice symmetry
 
 - `doc::compose` and `doc::symmetry_group`. Tests: composition matches
