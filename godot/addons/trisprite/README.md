@@ -84,6 +84,12 @@ hexagons except 12 pentagons at the icosahedron's corners. Keys: T/H mode,
 or on the net). Checked: 20·N² trixels cover exactly 4π with outward
 faces, and every hexel has 6 trixels except exactly 12 with 5 (N = 3–18).
 
+`examples/wasp_knight.tscn` is a character (front and side view) made only
+of individually coloured triangles, with no textures. The flat parts (wings, cloth,
+armour shards) are trixel-lattice panels cut by an outline mask. The
+volumes (head, armour, limbs) are tubes and ellipsoids, with every face
+cut into small trixels. All of it is procedural, in `examples/wasp_knight.gd`.
+
 ## Tests
 
 ```sh
