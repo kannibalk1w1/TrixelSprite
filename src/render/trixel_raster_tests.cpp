@@ -164,6 +164,40 @@ TEST(TrixelRaster, RunFillMatchesPerPixelLookup)
   }
 }
 
+TEST(TrixelRaster, PeriodicRowsMatchPerPixelLookupOnWideImages)
+{
+  // Wide rows use the repeated first period. Every cell has a unique
+  // color, so a wrong cell cannot hide behind an equal color.
+  auto unique = [](int x, int y) { return rgba(x & 255, y & 255, (x >> 8) & 255, 255); };
+  const int W = 400, H = 60;
+  std::unique_ptr<Image> cells(Image::create(IMAGE_RGB, W, H));
+  for (int y=0; y<H; ++y)
+    for (int x=0; x<W; ++x)
+      put_pixel(cells.get(), x, y, unique(x, y));
+
+  std::mt19937 rng(99);
+  for (CellShape shape : { CellShape::Triangle, CellShape::Hexagon }) {
+    for (auto zoom : { Zoom(1, 3), Zoom(2, 3), Zoom(1, 1), Zoom(3, 2), Zoom(2, 1),
+                       Zoom(3, 1), Zoom(6, 1), Zoom(7, 1), Zoom(16, 1), Zoom(40, 1) }) {
+      Projection proj(zoom, shape);
+      for (int iter=0; iter<3; ++iter) {
+        gfx::Point origin(int(rng() % 400) - 100, int(rng() % 300) - 50);
+        std::unique_ptr<Image> dst(Image::create(IMAGE_RGB, 1800 + rng() % 800, 40));
+        rasterize_trixels(dst.get(), origin, cells.get(), gfx::Point(0, 0),
+                          gfx::Rect(0, 0, W, H), proj, kOutside);
+        for (int y=0; y<dst->height(); ++y)
+          for (int x=0; x<dst->width(); ++x) {
+            gfx::Point c = proj.cellAt(origin.x + x, origin.y + y);
+            color_t expected = (gfx::Rect(0, 0, W, H).contains(c) ? unique(c.x, c.y): kOutside);
+            ASSERT_EQ(expected, get_pixel(dst.get(), x, y))
+              << "shape " << int(shape) << " zoom " << zoom.scale()
+              << " origin " << origin.x << "," << origin.y << " pixel " << x << "," << y;
+          }
+      }
+    }
+  }
+}
+
 int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);

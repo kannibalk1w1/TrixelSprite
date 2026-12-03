@@ -14,6 +14,9 @@ namespace render {
   public:
     Zoom(int num, int den);
 
+    int num() const { return m_num; }
+    int den() const { return m_den; }
+
     double scale() const {
       return static_cast<double>(m_num) / static_cast<double>(m_den);
     }

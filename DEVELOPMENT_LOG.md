@@ -3,6 +3,32 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — Performance round 3: periodic rasteriser
+
+- Report: still lagging while holding a line and moving back and forth, and
+  while panning.
+- Measured (1910×1070 window, 600%):
+  - Line back and forth: repaint 1.64 ms for trixel vs 0.49 ms for a pixel
+    sprite of the same screen size.
+  - Panning repaints only exposed strips (0.2 ms per paint).
+  - I could not reproduce the lag itself on Xvfb. The display path
+    (SDL present) is the same for pixel and trixel sprites.
+- What was still clearly worse for trixels: full-view repaints. 1700×950
+  took 9.3 ms at 600% and 23 ms at 200% (a pixel sprite's scaled copy is
+  far cheaper). These matter whenever the whole view repaints.
+- Fix: periodic rows. With zoom num/den, moving num·2 pixels moves pixel
+  centres by exactly 2·den half-edges, which maps trixel (x,y) to
+  (x+2·den, y) (hexels: num·6 pixels → q+2·den). The rasteriser computes
+  runs for the first period of each row with the exact check, then repeats
+  them across the row with shifted cells. `Zoom::num()/den()` added.
+- Exactness: new test with 2,600-pixel-wide rows, unique colour per cell,
+  trixel and hexel, 10 zooms including fractional, random offsets. Also
+  byte-identical fixture PNGs and `verify.cjs` 1627/1627.
+- Results, 1700×950 full view (old → new):
+  - trixel at 200/600/1200/2400%: 23.5/9.3/5.0/2.7 → 1.8/0.8/0.7/0.6 ms;
+  - hexel at 200/600/1200/2400%: 26.2/11.2/5.8/3.2 → 1.5/1.0/0.9/0.7 ms.
+  In the editor, the line back-and-forth repaint went 1.64 → 0.75 ms.
+
 ## 2026-12-03 — Performance round 2 and grid toggle
 
 - Report: still lagging at 600% and higher with the grid off, and the grid

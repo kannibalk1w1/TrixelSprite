@@ -29,9 +29,9 @@ only". In addition, for hexels:
   canvas edge (one short segment, about 20 pixels) can be shaded slightly
   differently from a full repaint. Cell colours always match. The next
   full repaint (scroll or zoom) makes them consistent.
-- At low zoom (triangles a few pixels wide) the rasteriser does about 3 exact
-  cell lookups per triangle per pixel row; a large full-view repaint still
-  costs about 2 ms.
+- A full-view trixel repaint costs about 1–2 ms (1700×950 pixels), roughly
+  2× a pixel sprite. Fractional zooms below 100% use longer periods and are
+  slower than whole-number zooms.
 
 Saving and data:
 - Trixel sprites can only be saved as `.trixel`. Other formats refuse them
