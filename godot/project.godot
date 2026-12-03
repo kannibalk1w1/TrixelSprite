@@ -3,9 +3,16 @@ config_version=5
 
 [application]
 
-config/name="TriSprite addon tests"
+config/name="TriSprite addon tests and demo"
+run/main_scene="res://examples/demo.tscn"
 config/features=PackedStringArray("4.2")
 
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/trisprite/plugin.cfg")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"

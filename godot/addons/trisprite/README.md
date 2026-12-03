@@ -69,6 +69,12 @@ var image := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, rgba,
 - The raster backend draws in GDScript at import time: about 0.2 s per
   64×64 trixel frame at scale 8, and 3 s per 64×64 hexel frame (1544×1787 px).
 
+## Demo
+
+`godot/` is also a demo project. Open it in Godot (or run
+`godot --path godot`) to see all four backends side by side. You can paint
+triangles with the mouse; `examples/demo.gd` is the code.
+
 ## Tests
 
 ```sh
