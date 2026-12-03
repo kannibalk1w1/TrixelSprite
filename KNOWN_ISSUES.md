@@ -31,10 +31,14 @@ Saving and data:
 - Crash recovery keeps the cell shape for the normal "Open" action. The
   fallback "raw images" recovery modes (`read_document_with_raw_images`)
   still create square-pixel sprites.
-- Rendered PNG and cell JSON export are available (File › Export Rendered
-  PNG… / Export Cell Data). They export the current frame only. Sprite sheet
-  and GIF export still go through the generic path and are blocked by the
-  save guard (M3).
+- File › Export Rendered PNG… exports the current frame. For animations,
+  GIF and sprite sheets, use Sprite › Render to Pixel Sprite… and then the
+  normal exporters. Export Sprite Sheet refuses trixel/hexel sprites
+  directly.
+- Render to Pixel Sprite turns background layers into normal layers (the
+  area outside the cells is transparent). Indexed cels that are linked
+  across frames with different palettes use the palette of their first
+  frame.
 
 Editing:
 - Rectangle and ellipse tools still trace their outlines in index space.
@@ -47,11 +51,17 @@ Editing:
 - Flood fill uses square 4/8-connectivity, not triangle edge connectivity (M4).
 - Selection marching ants, layer edges and transform handles use cell
   bounding boxes, not triangle outlines.
-- Square rotate, flip and arbitrary rotation commands are still enabled for
-  trixel sprites. They do not preserve the triangle lattice (M4: native
-  transforms). Flipping horizontally around an odd width also changes parity.
-- Moving cels or selections by an odd `dx+dy` flips triangle orientation.
-  Not yet audited (TRIXEL_GEOMETRY.md §6).
+- Flip, rotate, sprite size, Edit › Shift (wrap) and the transform scale and
+  rotate handles are disabled for trixel and hexel sprites until native
+  lattice transforms exist (M4).
+- Moves snap to lattice translations (TRIXEL_GEOMETRY.md §6). With a 1-cell
+  step the drag can feel coarse on trixels: horizontal moves go in steps of
+  two cell columns (one full triangle).
+- Crop, trim and canvas size may make the canvas one column wider than
+  requested, to keep the lattice aligned.
+- The scripting API can still set cel positions that are not lattice
+  translations.
+- Import Sprite Sheet into a trixel/hexel sprite reads image pixels as cells.
 - The custom (rectangular) grid and tiled mode are disabled for trixel sprites.
 - The pre-render decorator and symmetry guide lines use square-pixel
   coordinates.

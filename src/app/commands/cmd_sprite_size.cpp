@@ -308,6 +308,11 @@ std::vector<CommandParamInfo> SpriteSizeCommand::onDescribeParams() const
 
 bool SpriteSizeCommand::onEnabled(Context* context)
 {
+  // Square-pixel transform: it would break the trixel/hexel lattice.
+  // Native lattice transforms are planned (ROADMAP.md, M4).
+  if (context->activeDocument() && !context->activeDocument()->sprite()->isSquare())
+    return false;
+
   return context->checkFlags(ContextFlags::ActiveDocumentIsWritable |
                              ContextFlags::HasActiveSprite);
 }

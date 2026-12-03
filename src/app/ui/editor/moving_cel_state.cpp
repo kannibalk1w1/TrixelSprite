@@ -10,6 +10,7 @@
 #endif
 
 #include "app/ui/editor/moving_cel_state.h"
+#include "doc/hex_geometry.h"
 
 #include "app/app.h"
 #include "app/context_access.h"
@@ -145,6 +146,10 @@ bool MovingCelState::onMouseMove(Editor* editor, MouseMessage* msg)
       m_celOffset.y = 0;
     }
   }
+
+  // Trixel and hexel cels move only by lattice translations, so no
+  // triangle flips and no hexel column changes its offset.
+  m_celOffset = doc::lattice_translation(editor->sprite()->cellShape(), m_celOffset);
 
   for (size_t i=0; i<m_celList.size(); ++i) {
     auto cel = m_celList[i];

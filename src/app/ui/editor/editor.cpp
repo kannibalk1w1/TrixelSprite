@@ -1768,6 +1768,13 @@ void Editor::pasteImage(const Image* image, const Mask* mask)
     // Also we always limit the image inside the sprite's bounds.
     x = MID(0, x, sprite->width() - image->width());
     y = MID(0, y, sprite->height() - image->height());
+
+    // Paste trixel/hexel content only at lattice translations of its
+    // original position, so the cells keep their shape.
+    gfx::Point d = doc::lattice_translation(
+      sprite->cellShape(), gfx::Point(x, y) - mask->bounds().origin());
+    x = mask->bounds().x + d.x;
+    y = mask->bounds().y + d.y;
   }
 
   // Clear brush preview, as the extra cel will be replaced with the

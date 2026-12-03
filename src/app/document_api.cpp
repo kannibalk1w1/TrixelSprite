@@ -10,6 +10,7 @@
 #endif
 
 #include "app/document_api.h"
+#include "doc/hex_geometry.h"
 
 #include "app/cmd/add_cel.h"
 #include "app/cmd/add_frame.h"
@@ -77,8 +78,13 @@ void DocumentApi::setSpriteTransparentColor(Sprite* sprite, color_t maskColor)
   m_transaction.execute(new cmd::SetTransparentColor(sprite, maskColor));
 }
 
-void DocumentApi::cropSprite(Sprite* sprite, const gfx::Rect& bounds)
+void DocumentApi::cropSprite(Sprite* sprite, const gfx::Rect& requestedBounds)
 {
+  // Trixel and hexel sprites can only be cropped at lattice-aligned
+  // origins; otherwise all cells would change shape. Add one column on
+  // the left when needed.
+  const gfx::Rect bounds = doc::lattice_aligned_rect(sprite->cellShape(), requestedBounds);
+
   setSpriteSize(sprite, bounds.w, bounds.h);
 
   app::Document* doc = static_cast<app::Document*>(sprite->document());

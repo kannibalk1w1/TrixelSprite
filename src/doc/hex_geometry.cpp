@@ -199,4 +199,27 @@ std::vector<gfx::Point> cell_outline(CellShape shape, const gfx::Point& cell)
   return out;
 }
 
+bool is_lattice_translation(CellShape shape, const gfx::Point& d)
+{
+  switch (shape) {
+    case CellShape::Triangle: return ((d.x + d.y) & 1) == 0;
+    case CellShape::Hexagon: return (d.x & 1) == 0;
+    default: return true;
+  }
+}
+
+gfx::Point lattice_translation(CellShape shape, const gfx::Point& d)
+{
+  if (is_lattice_translation(shape, d))
+    return d;
+  return gfx::Point(d.x > 0 ? d.x - 1: d.x < 0 ? d.x + 1: 1, d.y);
+}
+
+gfx::Rect lattice_aligned_rect(CellShape shape, const gfx::Rect& rect)
+{
+  if (is_lattice_translation(shape, rect.origin()))
+    return rect;
+  return gfx::Rect(rect.x - 1, rect.y, rect.w + 1, rect.h);
+}
+
 } // namespace doc

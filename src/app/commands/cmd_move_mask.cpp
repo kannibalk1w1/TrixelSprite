@@ -12,6 +12,8 @@
 #include "app/app.h"
 #include "app/cmd/shift_masked_cel.h"
 #include "app/commands/cmd_move_mask.h"
+#include "doc/hex_geometry.h"
+#include "doc/sprite.h"
 #include "app/commands/command.h"
 #include "app/commands/params.h"
 #include "app/context_access.h"
@@ -25,7 +27,6 @@
 #include "app/ui_context.h"
 #include "base/convert_to.h"
 #include "doc/mask.h"
-#include "doc/sprite.h"
 #include "ui/view.h"
 
 namespace app {
@@ -77,6 +78,11 @@ bool MoveMaskCommand::onEnabled(Context* context)
                                  ContextFlags::HasVisibleMask);
 
     case Content:
+      // Wrapping inside the selection would move part of the cells by
+      // an offset that changes their shape on trixel/hexel sprites.
+      if (m_wrap && context->activeDocument() &&
+          !context->activeDocument()->sprite()->isSquare())
+        return false;
       if (m_wrap)
         return context->checkFlags(ContextFlags::ActiveDocumentIsWritable |
                                    ContextFlags::HasVisibleMask |
@@ -122,6 +128,8 @@ void MoveMaskCommand::onExecute(Context* context)
         update_screen_for_document(writer.document());
       }
       else {
+        if (current_editor->sprite())
+          delta = doc::lattice_translation(current_editor->sprite()->cellShape(), delta);
         current_editor->startSelectionTransformation(delta, 0.0);
       }
       break;

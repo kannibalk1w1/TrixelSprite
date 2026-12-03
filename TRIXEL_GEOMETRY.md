@@ -139,19 +139,38 @@ Horizontal reflection (top to bottom) maps up triangles to down triangles in
 mirrored rows. It is lossless only around row lines, and it changes parity by
 one row.
 
-## 6. Parity and offsets
+## 6. Lattice translations (parity)
 
-Moving cell data by `(dx, dy)` keeps every orientation only when `dx + dy` is
-even. Any operation that offsets cell data must do one of these:
+Moving cell data by `(dx, dy)` keeps every cell's shape only when the move
+is a **lattice translation**:
 
-- keep `dx + dy` even,
-- pad by one cell (as `NewSpriteFromSelection` does: it adds one empty
-  column when the selection origin is odd),
-- report clearly that orientation changes.
+| Shape | Rule | Why |
+|-------|------|-----|
+| Square | any | — |
+| Triangle | `dx + dy` even | an odd move swaps up and down triangles |
+| Hexagon | `dx` even | an odd column move changes the half-row offset |
 
-This affects cel offsets, trimming, cropping, paste position, moving
-selections and canvas-resize anchors. Audit items are in KNOWN_ISSUES.md.
+`doc::is_lattice_translation()` checks a move. `doc::lattice_translation()`
+returns the nearest valid move: it changes `dx` by one toward zero, or makes
+it 1 when `dx` is 0. `doc::lattice_aligned_rect()` widens a crop rectangle
+by one column on the left when its origin is not valid.
 
+Where the rule is enforced (M3):
+
+| Operation | Behaviour on trixel/hexel sprites |
+|-----------|-----------------------------------|
+| Move tool (drag cel) | The offset snaps to the nearest lattice translation. Verified: a raw one-row drag `(0,1)` became `(1,1)`. |
+| Moving or transforming a selection | Moves snap; scale and rotate handles do nothing. |
+| Paste | The paste position snaps relative to where the content was copied. |
+| Edit › Shift (wrap) | Disabled. Wrapping inside an odd-width selection would move part of the cells by an invalid offset. |
+| Arrow-key nudges of content | Snapped (`MoveMask`). |
+| Crop, Trim, Canvas Size | `DocumentApi::cropSprite` aligns the origin. The canvas can grow by one column. Verified: a left border of 1 became 2 and the art was unchanged. |
+| New Sprite from Selection | Pads one empty column when needed. |
+| Flip, Rotate, Sprite Size | Disabled until native lattice transforms exist (M4). |
+| Merge down, flatten, duplicate, moving cels between layers/frames | Safe: content keeps its sprite position. |
+| Trimming a cel's image to its content | Safe, for the same reason. |
+
+Not enforced: the scripting API (`cel.position`) can set any offset.
 ## 7. Stroke traversal (`lineCells`)
 
 Freehand, line, curve and pixel-perfect tools join stroke points with

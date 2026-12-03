@@ -70,12 +70,21 @@ Order matters. Each item is a separate commit.
    PNG, fixture, and the reference decoder. Verified in the UI.
    Follow-up: a "Convert Hexel → Trixel Sprite" command.
 
-## M3 — Layers and animation ⬜
+## M3 — Layers and animation ✅ (2026-12-03)
 
-- Audit cel offsets, trimming and moving cels for parity (TRIXEL_GEOMETRY.md §6).
-- Timeline, onion skin and playback verification on trixel sprites. The
-  render path already supports them in cell space; this needs testing.
-- Sprite sheet and animated GIF export through the rasteriser.
+- ✅ Lattice-translation audit (TRIXEL_GEOMETRY.md §6):
+  - cel drags, selection moves, paste, content nudges and crop/trim/canvas
+    size only move by lattice translations;
+  - square-only transforms (flip, rotate, sprite size, wrap-shift, scale
+    and rotate handles) are disabled for trixel and hexel sprites.
+- ✅ Timeline, frame tags, linked cels, onion skin and playback verified on
+  trixel sprites in the UI.
+- ✅ Sprite › Render to Pixel Sprite… (layers, frames, tags and linked cels
+  kept). Use it for animated GIF, sprite sheet and PNG-sequence export with
+  the normal LibreSprite exporters. `trisprite-cli export-sheet` gives a
+  PNG grid with Aseprite-style JSON.
+- ✅ Fixed: Export Sprite Sheet used to write raw cell buffers as square
+  pixels. It now refuses trixel and hexel sprites.
 
 ## M4 — Advanced editing ⬜
 

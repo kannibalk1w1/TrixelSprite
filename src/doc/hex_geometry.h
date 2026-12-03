@@ -63,4 +63,18 @@ namespace doc {
   // hexels). Empty for square cells.
   std::vector<gfx::Point> cell_outline(CellShape shape, const gfx::Point& cell);
 
+  // True when moving cell data by "delta" cells keeps every cell's shape
+  // (a translation of the lattice): any delta for squares, dx+dy even
+  // for trixels (else triangles flip), dx even for hexels (else the
+  // half-row column offset changes).
+  bool is_lattice_translation(CellShape shape, const gfx::Point& delta);
+
+  // The nearest lattice translation: dx moves one step toward zero when
+  // needed (or to +1 when dx is 0).
+  gfx::Point lattice_translation(CellShape shape, const gfx::Point& delta);
+
+  // Expands a cell rectangle by one column on the left when needed, so
+  // its origin is a lattice translation. Used by crop and canvas resize.
+  gfx::Rect lattice_aligned_rect(CellShape shape, const gfx::Rect& rect);
+
 } // namespace doc

@@ -10,6 +10,7 @@
 #endif
 
 #include "app/ui/editor/pixels_movement.h"
+#include "doc/hex_geometry.h"
 
 #include "app/app.h"
 #include "app/cmd/clear_mask.h"
@@ -234,6 +235,11 @@ void PixelsMovement::catchImageAgain(const gfx::Point& pos, HandleType handle)
 
 void PixelsMovement::moveImage(const gfx::Point& pos, MoveModifier moveModifier)
 {
+  // Scaling and rotation cannot keep the trixel/hexel lattice. Only
+  // moves are allowed for those sprites.
+  if (!m_sprite->isSquare() && m_handle != MoveHandle)
+    return;
+
   Transformation::Corners oldCorners;
   m_currentData.transformBox(oldCorners);
 
@@ -274,6 +280,15 @@ void PixelsMovement::moveImage(const gfx::Point& pos, MoveModifier moveModifier)
         // use it to adjust all coordinates (x1, y1, x2, y2).
         gridOffset -= bounds.origin();
         bounds.offset(gridOffset);
+      }
+
+      if (!m_sprite->isSquare()) {
+        // Move only by lattice translations (no flipped triangles).
+        gfx::Point d(int(std::round(bounds.x - m_initialData.bounds().x)),
+                     int(std::round(bounds.y - m_initialData.bounds().y)));
+        d = doc::lattice_translation(m_sprite->cellShape(), d);
+        bounds = m_initialData.bounds();
+        bounds.offset(d.x, d.y);
       }
       break;
 

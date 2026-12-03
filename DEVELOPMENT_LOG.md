@@ -3,6 +3,41 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-03 — M3 layers and animation
+
+- **Fixed a silent corruption path.** `DocumentExporter` (Export Sprite
+  Sheet and the `--sheet` batch mode) builds a new square sprite from the cel
+  buffers and saves it without the save guard. Trixel art came out as
+  distorted square pixels. Both the exporter and the command now refuse
+  non-square sprites.
+- `trisprite::render_to_pixel_sprite()` and the Sprite › Render to Pixel
+  Sprite… command:
+  - test: compositing the result equals `render_frame()` for every fixture
+    and frame;
+  - mutation check: dropping blend modes is caught;
+  - linked cels stay linked.
+  - UI: the animation fixture at scale 12 gave an 84×41 pixel sprite. The
+    GIF has 4 frames with delays of 8/10/12/14 cs. The sheet export gave a
+    336×41 PNG and JSON with durations and the ping-pong `move` tag.
+- `render_sheet()` + `trisprite-cli export-sheet` (Aseprite array layout,
+  plus `meta.cellShape` / `meta.cellScale`), with a test.
+- Lattice translations: `doc::is_lattice_translation`,
+  `lattice_translation` and `lattice_aligned_rect`, with 2 tests. Applied to
+  the Move tool, `PixelsMovement`, paste, `MoveMask` and
+  `DocumentApi::cropSprite`. Square transforms are disabled.
+  - Two wrong expectations in my first `AlignedRect` test ((1,1) and (3,1)
+    already have even `x+y`) were corrected.
+  - UI checks:
+    - Canvas Size with left border 1 became 2: width 6→8, content shifted 2,
+      same orientations;
+    - a 3-column cel drag measured as 4 columns (sub-cell start position),
+      which is already valid;
+    - a one-row drag `(0,1)` snapped to `(1,1)`;
+    - Flip H/V are greyed out.
+- Animation on trixels verified in the UI: timeline with tag and linked-cel
+  bar, onion skin (faded previous/next frames) and ping-pong playback.
+- `ctest`: 29/44 (same 15 upstream failures). `verify.cjs` 1627/1627.
+
 ## 2026-12-03 — M2.8 hexel sprites
 
 - `doc/hex_geometry.*` adds the flat-top hex lattice on the trixel lattice:

@@ -182,6 +182,50 @@ TEST(HexGeometry, Outline)
   EXPECT_TRUE(cell_outline(CellShape::Square, Point(0, 0)).empty());
 }
 
+TEST(LatticeTranslation, KeepsEveryCellShape)
+{
+  for (int dy=-5; dy<=5; ++dy)
+    for (int dx=-5; dx<=5; ++dx) {
+      Point d(dx, dy);
+      // Trixels: a valid move keeps every triangle's orientation and
+      // moves all vertices by one fixed lattice vector.
+      Point t = lattice_translation(CellShape::Triangle, d);
+      EXPECT_TRUE(is_lattice_translation(CellShape::Triangle, t));
+      EXPECT_LE(std::abs(t.x - d.x), 1);
+      EXPECT_EQ(d.y, t.y);
+      for (int y=-3; y<=3; ++y)
+        for (int x=-3; x<=3; ++x)
+          EXPECT_EQ(trixel::isUp(x, y), trixel::isUp(x + t.x, y + t.y));
+
+      // Hexels: a valid move shifts every centre by the same world vector.
+      Point h = lattice_translation(CellShape::Hexagon, d);
+      EXPECT_TRUE(is_lattice_translation(CellShape::Hexagon, h));
+      Point v0 = hex::centerVertex(Point(0, 0));
+      Point v1 = hex::centerVertex(h);
+      for (int r=-3; r<=3; ++r)
+        for (int q=-3; q<=3; ++q) {
+          Point a = hex::centerVertex(Point(q, r));
+          Point b = hex::centerVertex(Point(q, r) + h);
+          EXPECT_EQ(v1 - v0, b - a) << q << "," << r;
+        }
+
+      EXPECT_EQ(d, lattice_translation(CellShape::Square, d));
+    }
+  // Odd moves really do break the lattice (the rule is not too strict).
+  EXPECT_NE(trixel::isUp(0, 0), trixel::isUp(1, 0));
+  EXPECT_NE(hex::centerVertex(Point(1, 0)) - hex::centerVertex(Point(0, 0)),
+            hex::centerVertex(Point(2, 0)) - hex::centerVertex(Point(1, 0)));
+}
+
+TEST(LatticeTranslation, AlignedRect)
+{
+  EXPECT_EQ(gfx::Rect(2, 2, 5, 4), lattice_aligned_rect(CellShape::Triangle, gfx::Rect(2, 2, 5, 4)));
+  EXPECT_EQ(gfx::Rect(0, 2, 6, 4), lattice_aligned_rect(CellShape::Triangle, gfx::Rect(1, 2, 5, 4)));
+  EXPECT_EQ(gfx::Rect(3, 1, 4, 4), lattice_aligned_rect(CellShape::Triangle, gfx::Rect(3, 1, 4, 4)));
+  EXPECT_EQ(gfx::Rect(2, 7, 4, 3), lattice_aligned_rect(CellShape::Hexagon, gfx::Rect(3, 7, 3, 3)));
+  EXPECT_EQ(gfx::Rect(3, 7, 3, 3), lattice_aligned_rect(CellShape::Square, gfx::Rect(3, 7, 3, 3)));
+}
+
 int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);
