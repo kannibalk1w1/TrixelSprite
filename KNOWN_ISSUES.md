@@ -128,3 +128,20 @@ UI:
   - The Compatibility (OpenGL) renderer shows 3D vertex colours up to 2
     levels off the sprite colour (sRGB conversion). Forward+ (Vulkan) and
     all 2D backends are exact.
+
+## Release and packaging (M6)
+
+- The Linux AppImage/tar.gz and the Windows build are made only in CI
+  (no `strace`/`patchelf` and no Windows machine here); they are not
+  verified until the first CI run passes. The Godot addon zip was tested
+  locally.
+- The Linux packages bundle glibc with sharun. They are built on Ubuntu
+  24.04.
+- No macOS package (LibreSprite's macOS workflow was removed).
+- Settings moved to `~/.config/trisprite` (`%AppData%\TriSprite`).
+  Settings of earlier TriSprite builds, which used LibreSprite's folder,
+  are not copied over.
+- The Godot Asset Library needs a public repository or a public download
+  URL; the repository is private for now.
+- The window title is not translated (the language files have a key for
+  "LibreSprite 1.3-dev" only).

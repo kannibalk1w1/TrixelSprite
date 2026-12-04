@@ -136,7 +136,17 @@ Order matters. Each item is a separate commit.
   lattice orientation (exact, undoable).
 - Open: Godot Asset Library packaging (M6).
 
-## M6 — Public release ⬜
+## M6 — Public release 🔶 (in progress)
 
-- Rebranding to TriSprite. Windows and Linux CI builds. Example artwork.
-  Packaging.
+- ✅ Rebranding: window title, About (with LibreSprite/Aseprite credits),
+  icon, splash, Help links; program `trisprite`; own settings folder;
+  desktop entry, `.trixel` MIME type and thumbnailer.
+- ✅ Example artwork (`examples/`, `trisprite-cli make-examples`).
+- ✅ Packaging scripts: Linux AppImage and tar.gz, Windows zip and
+  installer, Godot addon zip (Asset Library layout, MIT `LICENSE.md`).
+- ✅ CI (`.github/workflows/trisprite.yml`): Linux and Windows builds,
+  tests, packages; draft release on `v*` tags. LibreSprite's workflows were
+  removed.
+- Open: first green CI run (the Linux AppImage and the Windows build can
+  only be checked there), a tagged 0.1.0 release, Asset Library submission
+  (needs a public repository or download URL).

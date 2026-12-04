@@ -9,7 +9,9 @@ only Godot 4.2+ API (`ZIPReader`).
 
 ## Install
 
-1. Copy `addons/trisprite/` into your project's `addons/` folder.
+1. Unzip `trisprite-godot-addon-<version>.zip` (from the TriSprite
+   release or CI artifacts) into your project's folder, or copy
+   `addons/trisprite/` into your project's `addons/` folder.
 2. *Project › Project Settings › Plugins*: enable **TriSprite**.
 3. Put `.trixel` files in the project. Each one imports as a scene. Drag it
    into a scene, or `load("res://art/hero.trixel").instantiate()`.
@@ -79,6 +81,10 @@ function takes it as an optional last argument; it defaults to `false`.
   become transparent. Use Mesh 3D for an opaque, static sprite.
 - The raster backend draws in GDScript at import time: about 0.2 s per
   64×64 trixel frame at scale 8, and 3 s per 64×64 hexel frame (1544×1787 px).
+
+## License
+
+MIT (`LICENSE.md`). The TriSprite editor itself is GPL-2.0.
 
 ## Demo
 

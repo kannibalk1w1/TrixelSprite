@@ -3,6 +3,38 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-04 — M6: private repository, rebrand, examples, packaging, CI
+
+Decisions (owner): user-visible rebrand plus program name and own settings
+folder; CI for Linux and Windows only; packages AppImage, tar.gz, Windows
+zip, Godot addon zip; new example artwork.
+
+- Private repository `kannibalk1w1/TrixelSprite` (remote `origin`).
+- Rebrand: `PACKAGE` "TriSprite", version 0.1-dev; About credits
+  LibreSprite and Aseprite; new cube-of-six-trixels icon (all sizes,
+  `.ico`, SVG); splash = `mountain_lake` example; Help links point to this
+  repository (LibreSprite docs kept, marked as such). Program
+  `trisprite` (CMake target unchanged), data in `share/trisprite`,
+  settings in `~/.config/trisprite`. Desktop entry, metainfo, `.trixel`
+  MIME type, thumbnailer (`trisprite-cli export-png` for `.trixel`).
+- `trisprite-cli make-examples`: four examples painted from cell centres.
+- Packaging scripts and `.github/workflows/trisprite.yml` (BUILDING.md).
+
+Verified locally:
+- About, title, Home logo and splash on screen (Xvfb); settings written to
+  `~/.config/trisprite/` in a scratch `HOME`.
+- Fixtures regenerated after the rebrand: byte-identical. ctest 39/50, the
+  same 11 upstream failures.
+- Examples: resave byte-identical; Godot addon loads and composes every
+  frame; its raster equals the CLI PNG.
+- Godot addon zip: unzipped into a new project, plugin enabled, examples
+  imported as `TrixelCanvas2D` scenes.
+- Thumbnailer script on two `.trixel` files.
+- The CI fixture check run by hand.
+
+Not verified: the AppImage/tar.gz (needs `strace` and `patchelf`, not
+installable here) and the Windows build; both wait for the first CI run.
+
 ## 2026-12-04 — Rotate Canvas 90° switches the lattice orientation
 
 - Turning a horizontal lattice by 90° gives the vertical lattice exactly,

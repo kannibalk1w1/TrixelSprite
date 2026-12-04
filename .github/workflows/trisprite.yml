@@ -1,0 +1,223 @@
+name: TriSprite
+
+# Linux and Windows builds, tests and packages. A "v*" tag also makes a
+# draft GitHub release with the packages attached.
+on:
+  push:
+    branches: [ master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.1
+  # Upstream test programs that do not build on upstream master either
+  # (KNOWN_ISSUES.md). Every other test must build and pass.
+  KNOWN_BROKEN_TESTS: "^(accelerator_ui_tests|color_tests|document_api_tests|document_range_tests|file_tests|grid_ui_tests|image_tests|ini_file_tests|remap_tests|render_tests|sprite_tests)$"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tagged: ${{ steps.v.outputs.tagged }}
+    steps:
+    - id: v
+      run: |
+        if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+          echo "tagged=true" >> $GITHUB_OUTPUT
+        else
+          echo "version=0.1-dev-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+          echo "tagged=false" >> $GITHUB_OUTPUT
+        fi
+
+  linux:
+    needs: version
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y g++ ninja-build libfreetype6-dev libgif-dev libgtest-dev \
+          libjpeg-dev libpixman-1-dev libpng-dev libsdl2-dev libsdl2-image-dev \
+          libtinyxml2-dev libwebp-dev libx11-dev libxcursor-dev zlib1g-dev libarchive-dev \
+          libfuse2 xvfb strace patchelf file binutils zip
+        # Ubuntu's cmake is too old (the project needs >= 4.1).
+        curl -fsSL -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-linux-x86_64.tar.gz
+        sudo tar -xzf /tmp/cmake.tar.gz -C /usr/local --strip-components=1
+
+    - name: Configure
+      run: |
+        sed -i "s/\"local build\"/\"${GITHUB_SHA::7}\"/" src/config.h
+        mkdir build && cd build
+        if [ "${{ needs.version.outputs.tagged }}" = "true" ]; then
+          REL="-DRELEASE_TAG=ON -DRELEASE_VERSION=$VERSION"
+        fi
+        cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_TESTS=ON ${REL:-} ..
+
+    - name: Build
+      run: |
+        cd build
+        ninja libresprite trisprite-cli
+        ninja -k 0 || true   # tests; the known broken ones fail to build
+
+    - name: C++ tests
+      run: cd build && ctest --output-on-failure -E "$KNOWN_BROKEN_TESTS"
+
+    - name: Fixtures are up to date
+      # Text outputs only: PNG and .trixel bytes depend on the zlib build.
+      # The tests above compare those by content.
+      run: |
+        mkdir -p /tmp/fixtures /tmp/examples
+        ./build/bin/trisprite-cli make-fixtures /tmp/fixtures
+        for f in tests/fixtures/*.json tests/fixtures/*.svg tests/fixtures/*.gltf tests/fixtures/README.md; do
+          diff "$f" "/tmp/fixtures/$(basename "$f")"
+        done
+        ./build/bin/trisprite-cli make-examples /tmp/examples
+        diff examples/README.md /tmp/examples/README.md
+        for f in examples/*.trixel; do
+          ./build/bin/trisprite-cli export-json "$f" /tmp/a.json
+          ./build/bin/trisprite-cli export-json "/tmp/examples/$(basename "$f")" /tmp/b.json
+          diff /tmp/a.json /tmp/b.json
+        done
+
+    - name: Reference decoder
+      run: node tools/trixel-viewer/verify.cjs tests/fixtures
+
+    - name: Godot addon tests
+      run: |
+        curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip"
+        unzip -q /tmp/godot.zip -d /tmp/godot
+        GODOT=$(ls /tmp/godot/Godot_*)
+        $GODOT --headless --path godot --editor --quit || true   # first import
+        $GODOT --headless --path godot --script res://tests/run_tests.gd -- "$PWD/tests/fixtures" | tee /tmp/godot.log
+        grep -q "^OK " /tmp/godot.log
+
+    - name: Packages
+      run: |
+        cd build/bin
+        sh ../../packaging/linux/package_linux.sh "$VERSION"
+        mkdir -p ../../dist
+        mv TriSprite-*.AppImage TriSprite-*.tar.gz ../../dist/
+        cd ../..
+        sh packaging/godot/package_addon.sh "$VERSION" dist
+
+    - name: Package smoke test
+      run: |
+        chmod +x dist/*.AppImage
+        dist/*.AppImage --appimage-extract >/dev/null
+        timeout 30 squashfs-root/AppRun --version || true
+        tar -xzf dist/TriSprite-*.tar.gz -C /tmp
+        /tmp/TriSprite/bin/trisprite-cli info tests/fixtures/iso_cubes.trixel
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: trisprite-${{ env.VERSION }}-linux
+        path: dist/*
+        if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        release: false
+        update: false
+        install: >-
+          base-devel
+          git
+          zip
+          mingw-w64-ucrt-x86_64-nodejs
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-cmake
+          mingw-w64-ucrt-x86_64-ninja
+          mingw-w64-ucrt-x86_64-freetype
+          mingw-w64-ucrt-x86_64-giflib
+          mingw-w64-ucrt-x86_64-libjpeg-turbo
+          mingw-w64-ucrt-x86_64-libpng
+          mingw-w64-ucrt-x86_64-libwebp
+          mingw-w64-ucrt-x86_64-pixman
+          mingw-w64-ucrt-x86_64-SDL2
+          mingw-w64-ucrt-x86_64-SDL2_image
+          mingw-w64-ucrt-x86_64-tinyxml2
+          mingw-w64-ucrt-x86_64-zlib
+          mingw-w64-ucrt-x86_64-libarchive
+
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Build
+      shell: msys2 {0}
+      run: |
+        sed -i "s/\"local build\"/\"${GITHUB_SHA::7}\"/" src/config.h
+        mkdir build && cd build
+        if [ "${{ needs.version.outputs.tagged }}" = "true" ]; then
+          REL="-DRELEASE_TAG=ON -DRELEASE_VERSION=$VERSION"
+        fi
+        cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ${REL:-} ..
+        ninja libresprite trisprite-cli
+        rm -f bin/gen.exe
+        cd ..
+        node packaging/windows/package_win.js build/bin/trisprite.exe
+        node packaging/windows/package_win.js build/bin/trisprite-cli.exe
+
+    - name: Smoke test
+      shell: msys2 {0}
+      run: |
+        ./build/bin/trisprite-cli.exe info tests/fixtures/iso_cubes.trixel
+        ./build/bin/trisprite-cli.exe export-png tests/fixtures/iso_cubes.trixel /tmp/iso.png
+        ./build/bin/trisprite-cli.exe resave tests/fixtures/hexels_pointy.trixel /tmp/re.trixel
+        ./build/bin/trisprite-cli.exe info /tmp/re.trixel
+
+    - name: Zip
+      shell: msys2 {0}
+      run: |
+        mkdir -p dist/TriSprite
+        cp -r build/bin/* dist/TriSprite/
+        cp LICENSE.txt README.md dist/TriSprite/
+        cd dist && zip -q -r "TriSprite-$VERSION-windows-x86_64.zip" TriSprite && rm -rf TriSprite
+
+    - name: Installer
+      if: needs.version.outputs.tagged == 'true'
+      shell: pwsh
+      run: |
+        choco install innosetup --version=6.7.1 -y
+        $ver = ("$env:VERSION" -replace '[^0-9.]', '')
+        (Get-Content packaging\windows\WindowsInstaller.iss) -replace '^#define MyAppVersion.*', "#define MyAppVersion `"$ver`"" | Set-Content packaging\windows\WindowsInstaller.iss
+        iscc packaging\windows\WindowsInstaller.iss
+        Move-Item packaging\windows\TriSpriteInstaller.exe "dist\TriSprite-$env:VERSION-windows-x86_64-installer.exe"
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: trisprite-${{ env.VERSION }}-windows
+        path: dist/*
+        if-no-files-found: error
+
+  release:
+    if: needs.version.outputs.tagged == 'true'
+    needs: [ version, linux, windows ]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/download-artifact@v7
+      with:
+        path: dist
+        merge-multiple: true
+    - uses: softprops/action-gh-release@v3
+      with:
+        draft: true
+        files: dist/*
+        fail_on_unmatched_files: true

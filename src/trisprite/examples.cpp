@@ -28,6 +28,8 @@ using namespace doc;
 
 namespace {
 
+const double kPi = 3.14159265358979323846;
+
 // Color of a cell from its centre in world units (one unit is half a
 // triangle edge; X right, Y down). Return 0 for an empty cell.
 using Painter = std::function<color_t(double x, double y, const gfx::Point& cell)>;
@@ -204,7 +206,7 @@ std::unique_ptr<Sprite> mountainLake()
       color_t m = mountains(x, my, c);
       if (!m)
         m = sky(x, my, c);
-      const bool glint = std::sin(x*0.45 + c.y*1.9 - f*M_PI/2.0) > 0.93;
+      const bool glint = std::sin(x*0.45 + c.y*1.9 - f*kPi/2.0) > 0.93;
       if (glint)
         return rgba(215, 230, 245, 255);
       return shade(rgba_getr(m)*0.55 + 15, rgba_getg(m)*0.65 + 25, rgba_getb(m)*0.75 + 45, 1.0);
@@ -270,7 +272,7 @@ std::unique_ptr<Sprite> gem()
         return 0;
       const bool left = ((c.x + c.y) & 1) == 0;
       const double a = std::atan2(dy, dx);
-      const int facet = int(std::floor((a + M_PI) / (M_PI/3.0))) % 6;
+      const int facet = int(std::floor((a + kPi) / (kPi/3.0))) % 6;
       static const double light[6] = { 0.80, 0.95, 1.10, 1.20, 1.00, 0.70 };
       double k = light[facet] * (r < R*0.5 ? 1.15: 1.0) * (left ? 1.0: 0.9);
       // Sparkle: a bright band that moves across.

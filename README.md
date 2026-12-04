@@ -1,5 +1,7 @@
 # TriSprite — native trixel art editor (LibreSprite fork)
 
+[![TriSprite](https://github.com/kannibalk1w1/TrixelSprite/actions/workflows/trisprite.yml/badge.svg)](https://github.com/kannibalk1w1/TrixelSprite/actions/workflows/trisprite.yml)
+
 TriSprite is a fork of [LibreSprite](https://github.com/LibreSprite/LibreSprite)
 that adds **native triangular pixel (trixel) and hexagon (hexel) editing**. A
 trixel sprite stores one colour per equilateral triangle; a hexel sprite
@@ -10,7 +12,8 @@ Conventional pixel sprites keep working as in LibreSprite.
 
 ![Trixel canvas with grid](docs/trisprite/m1-trixel-canvas.png)
 
-**Status: early development (milestones M0–M4 done, M5 in progress).** You can:
+**Status: 0.1 development version (milestones M0–M5 done, M6 release work
+in progress).** You can:
 - create pixel, trixel or hexel sprites (*File › New › Sprite Type*), with a
   horizontal or vertical lattice (*Orientation*: vertical trixels point
   left/right and have straight left and right canvas edges; vertical
@@ -29,22 +32,44 @@ Tools for pipelines:
   [README](godot/addons/trisprite/README.md);
 - `tools/trixel-viewer/` (a standalone reference decoder and viewer with a
   mesh/OBJ export);
-- `tests/fixtures/` (example files).
+- `examples/` (example artwork: a trixel character, a landscape, a hexel
+  map and a vertical-lattice icon) and `tests/fixtures/` (test files).
+
+![Examples](examples/slime.png) ![Examples](examples/gem.png)
+
+## Download and install
+
+Packages are built by CI for every push (Actions › TriSprite › artifacts)
+and attached to a draft release for every `v*` tag:
+
+| Package | Use |
+|---------|-----|
+| `TriSprite-<version>-linux-x86_64.AppImage` | One file. `chmod +x` and run. |
+| `TriSprite-<version>-linux-x86_64.tar.gz` | The same app as a folder: run `TriSprite/AppRun` (or `TriSprite/bin/trisprite-cli`). |
+| `TriSprite-<version>-windows-x86_64.zip` | Portable: unzip and run `trisprite.exe`. |
+| `TriSprite-<version>-windows-x86_64-installer.exe` | Windows installer (tags only); opens `.trixel` files. |
+| `trisprite-godot-addon-<version>.zip` | Godot 4 addon: unzip into your project (it contains `addons/trisprite/`), then enable it in *Project Settings › Plugins*. |
+
+Settings are kept apart from LibreSprite: `~/.config/trisprite/`
+(Linux), `%AppData%\TriSprite` (Windows). To build from source, see
+[BUILDING.md](BUILDING.md).
 
 | Document | Contents |
 |----------|----------|
 | [ROADMAP.md](ROADMAP.md) | Milestones and status |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | LibreSprite investigation and design decisions |
 | [TRIXEL_GEOMETRY.md](TRIXEL_GEOMETRY.md) | Coordinate system specification |
-| [FILE_FORMAT.md](FILE_FORMAT.md) | Planned `.trixel` and JSON formats |
-| [BUILDING.md](BUILDING.md) | Verified build instructions |
+| [FILE_FORMAT.md](FILE_FORMAT.md) | `.trixel`, JSON and export formats |
+| [BUILDING.md](BUILDING.md) | Verified build instructions, CI and packaging |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Current limitations |
 | [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) | What was done and verified |
 | [tools/trixel-viewer/README.md](tools/trixel-viewer/README.md) | Reference decoder, viewer and cross-check |
 
 TriSprite is distributed under the same terms as LibreSprite (GPL-2.0, see
 [LICENSE.txt](LICENSE.txt)). All upstream copyright notices are kept. The
-original LibreSprite README follows.
+Godot addon and the `src/trisprite` library are MIT licensed. The original
+LibreSprite README follows; its build badges and download links are for
+LibreSprite, not TriSprite.
 
 ---
 

@@ -73,9 +73,11 @@ ctest                         # runs them
 ./bin/trixel_raster_tests     # projection and rasteriser tests
 ```
 
-Expected result today: 23 of 38 pass. The 15 failures are upstream test
+Expected result today: 39 of 50 pass. The 11 failures are upstream test
 binaries that do not compile or link on unmodified upstream `master`
-(KNOWN_ISSUES.md). Both TriSprite test binaries pass.
+(KNOWN_ISSUES.md; CI skips exactly these). All TriSprite tests pass.
+Also run `node tools/trixel-viewer/verify.cjs tests/fixtures` and the
+Godot addon tests (`godot/addons/trisprite/README.md`).
 
 ## Running headless (for automated UI checks)
 
@@ -84,7 +86,7 @@ Xvfb :99 -screen 0 1280x800x24 &
 DISPLAY=:99 HOME=/tmp/trisprite-home ./bin/trisprite
 ```
 
-A separate `HOME` keeps your real LibreSprite preferences untouched. On
+A separate `HOME` keeps your real TriSprite preferences untouched. On
 first start, the bundled format scripts (`c_array.js`, `ppm.js`, …) ask for
 file permissions; cancelling them is fine for testing.
 
@@ -93,8 +95,8 @@ file permissions; cancelling them is fine for testing.
 Set `TRISPRITE_PROFILE` to measure where time goes while you work:
 
 ```sh
-TRISPRITE_PROFILE=1 ./buil./bin/trisprite 2> profile.log      # Linux/macOS (stderr)
-TRISPRITE_PROFILE=/path/to/profile.log ./buil./bin/trisprite  # any OS (appends to a file)
+TRISPRITE_PROFILE=1 ./build/bin/trisprite 2> profile.log      # Linux/macOS (stderr)
+TRISPRITE_PROFILE=/path/to/profile.log ./build/bin/trisprite  # any OS (appends to a file)
 ```
 
 At startup it logs the SDL video driver and renderer, and the window size
@@ -120,6 +122,43 @@ Without the variable nothing is measured or printed.
 
 ## Windows
 
-Not yet verified for this fork. Upstream's MSYS2 UCRT64 instructions in
-`INSTALL.md` should apply unchanged: TriSprite adds no dependencies.
-Verification is part of M6.
+Built in CI with MSYS2 UCRT64 (`.github/workflows/trisprite.yml`, job
+`windows`): the packages listed there, then
+
+```sh
+cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
+ninja libresprite trisprite-cli
+node ../packaging/windows/package_win.js bin/trisprite.exe       # copies the DLLs
+node ../packaging/windows/package_win.js bin/trisprite-cli.exe
+```
+
+Not run on a Windows machine by hand yet.
+
+## CI
+
+`.github/workflows/trisprite.yml` runs on every push to `master`, on `v*`
+tags and by hand (*Run workflow*):
+
+- Linux (Ubuntu 24.04): build, C++ tests (all but the 11 known broken
+  upstream ones), fixture and example text outputs, `verify.cjs`, Godot
+  addon tests (headless Godot 4.7.1), packages, and a package smoke test.
+- Windows (MSYS2 UCRT64): build, `trisprite-cli` smoke test, zip; the
+  Inno Setup installer on tags.
+- Tags `v*`: a **draft** GitHub release with every package attached.
+
+LibreSprite's workflows (macOS, Android, Wasm, CodeQL, submodules) were
+removed. On a private repository each run uses Actions minutes (Windows
+runners count twice).
+
+## Packaging
+
+| Script | Output |
+|--------|--------|
+| `packaging/linux/package_linux.sh VERSION` (run in `build/bin`) | `TriSprite-VERSION-linux-ARCH.AppImage` and `.tar.gz`. Bundles both programs and their libraries with sharun; needs network access, `xvfb-run`, `strace` and `patchelf`. |
+| `packaging/windows/package_win.js EXE` | Copies the DLLs that `EXE` needs next to it. |
+| `packaging/windows/WindowsInstaller.iss` | Inno Setup installer (`.trixel` association). |
+| `packaging/godot/package_addon.sh VERSION [DIR]` | `trisprite-godot-addon-VERSION.zip` with `addons/trisprite/` at the top. |
+
+The Linux and Windows packages were only built in CI; the Godot zip was
+tested locally (unzipped into a new project, plugin enabled, examples
+imported).
