@@ -9,15 +9,17 @@ extends RefCounted
 
 
 ## "scale" is pixels per world unit (half a triangle edge, or one square).
-static func rasterize(shape: int, width: int, height: int, rgba: PackedByteArray, scale: int) -> Image:
-	var size := TrixelGeometry.raster_size(shape, width, height, scale)
+## vertical: the cells use a vertical lattice (TrixelGeometry).
+static func rasterize(shape: int, width: int, height: int, rgba: PackedByteArray, scale: int,
+		vertical := false) -> Image:
+	var size := TrixelGeometry.raster_size(shape, width, height, scale, vertical)
 	var data := PackedByteArray()
 	data.resize(size.x * size.y * 4)
 	for py in size.y:
 		var wy := (py + 0.5) / scale
 		var row := py * size.x * 4
 		for px in size.x:
-			var c := TrixelGeometry.cell_at(shape, Vector2((px + 0.5) / scale, wy))
+			var c := TrixelGeometry.cell_at(shape, Vector2((px + 0.5) / scale, wy), vertical)
 			if c.x < 0 or c.y < 0 or c.x >= width or c.y >= height:
 				continue
 			var o := (c.y * width + c.x) * 4

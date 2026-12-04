@@ -88,8 +88,15 @@ Editing:
 UI:
 - The checkerboard background is computed in cell space, so tiles are
   N × N cells.
-- Only the horizontal-row lattice (`rows-v1`) is supported. There is no
-  portrait grid and no hexagonal canvas mask yet.
+- The lattice orientation (horizontal or vertical) is chosen in *New
+  Sprite* and cannot be changed later. There is no command yet that turns
+  existing art into the other orientation, and no hexagonal canvas mask.
+- Vertical sprites render about 2 ms slower per full-HD redraw than
+  horizontal ones (the rasteriser swaps the image). Normal editing only
+  redraws small areas.
+- Symmetry on vertical sprites keeps the screen directions of each mode
+  (the diagonal modes still mirror about the 60° and 120° lines, which are
+  not lattice lines there).
 
 ## Exports and the Godot addon
 

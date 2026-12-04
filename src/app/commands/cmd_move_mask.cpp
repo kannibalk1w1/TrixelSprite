@@ -129,7 +129,7 @@ void MoveMaskCommand::onExecute(Context* context)
       }
       else {
         if (current_editor->sprite())
-          delta = doc::lattice_translation(current_editor->sprite()->cellShape(), delta);
+          delta = doc::lattice_translation(current_editor->sprite()->lattice(), delta);
         current_editor->startSelectionTransformation(delta, 0.0);
       }
       break;

@@ -1,0 +1,43 @@
+{
+  "format": "trisprite-cells",
+  "formatVersion": 1,
+  "geometry": {
+    "cellShape": "triangle",
+    "lattice": "columns-v1",
+    "orientationRule": "left when (x + y) is even",
+    "vertexToWorld": "[i * rowHeight, j]",
+    "edgeLength": 2,
+    "rowHeight": 1.7320508075688772,
+    "vertices": {
+      "left": [[1, 0], [1, 2], [0, 1]],
+      "right": [[1, 1], [0, 2], [0, 0]]
+    },
+    "neighbors": {
+      "left": [[0, -1], [0, 1], [1, 0]],
+      "right": [[0, -1], [0, 1], [-1, 0]]
+    },
+    "bounds": {"x":0, "y":0, "width":10.392304845413264, "height":15},
+    "pivot": {"x":5.196152422706632, "y":7.5, "source":"canvas-center"}
+  },
+  "width": 6,
+  "height": 14,
+  "colorMode": "rgba",
+  "layers": [
+    {"name":"Layer 1", "type":"image", "parent":-1, "visible":true, "opacity":255, "blendMode":"normal", "background":false}
+  ],
+  "colors": ["#f0c878ff", "#b4783cff", "#6e461eff"],
+  "tags": [],
+  "frames": [
+    {
+      "duration": 100,
+      "cels": [
+        {"layer":0, "data":0, "opacity":255}
+      ]
+    }
+  ],
+  "celData": [
+    {
+      "cells": [[1, 1, 0], [2, 1, 1], [1, 2, 0], [2, 2, 1], [1, 3, 2], [2, 3, 2], [3, 3, 0], [4, 3, 1], [3, 4, 0], [4, 4, 1], [1, 5, 0], [2, 5, 1], [3, 5, 2], [4, 5, 2], [1, 6, 0], [2, 6, 1], [1, 7, 2], [2, 7, 2], [3, 7, 0], [4, 7, 1], [3, 8, 0], [4, 8, 1], [3, 9, 2], [4, 9, 2]]
+    }
+  ]
+}

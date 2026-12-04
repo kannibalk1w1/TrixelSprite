@@ -450,7 +450,7 @@ void BrushPreview::traceTrixelCell(ui::Graphics* g,
                                    gfx::Color color,
                                    PixelDelegate pixelDelegate)
 {
-  const doc::CellShape shape = m_editor->sprite()->cellShape();
+  const doc::Lattice shape = m_editor->sprite()->lattice();
   BrushRef brush = getCurrentBrush();
   std::vector<gfx::Point> cells;
   if (brush && brush->type() != kImageBrushType && brush->size() > 1)

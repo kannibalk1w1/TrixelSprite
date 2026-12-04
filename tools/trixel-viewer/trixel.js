@@ -22,14 +22,16 @@
     if (doc.formatVersion > 1)
       throw new Error('Unsupported export version ' + doc.formatVersion);
     const g = doc.geometry;
-    if (!(g.cellShape === 'triangle' && g.lattice === 'rows-v1') &&
-        !(g.cellShape === 'hexagon' && g.lattice === 'hex-flat-v1') &&
+    if (!(g.cellShape === 'triangle' && (g.lattice === 'rows-v1' || g.lattice === 'columns-v1')) &&
+        !(g.cellShape === 'hexagon' && (g.lattice === 'hex-flat-v1' || g.lattice === 'hex-pointy-v1')) &&
         !(g.cellShape === 'square' && g.lattice === 'square'))
       throw new Error('Unsupported geometry ' + g.cellShape + '/' + g.lattice);
 
     const model = {
       doc,
       shape: g.cellShape,
+      // Vertical lattice: the horizontal one with X and Y swapped.
+      vertical: g.lattice === 'columns-v1' || g.lattice === 'hex-pointy-v1',
       width: doc.width,
       height: doc.height,
       rowHeight: g.rowHeight,
@@ -66,7 +68,8 @@
   }
 
   // Centre lattice vertex of a hexel (the "centerRule" in the export).
-  function hexCenter(x, y) {
+  function hexCenter(model, x, y) {
+    if (model.vertical) return [2 * x + (y & 1) + 1, 3 * y + 2];
     return [3 * x + 2, 2 * y + (x & 1) + 1];
   }
 
@@ -74,18 +77,22 @@
   function cellVertices(model, x, y) {
     const v = model.doc.geometry.vertices;
     if (model.shape === 'hexagon') {
-      const [ci, cj] = hexCenter(x, y);
+      const [ci, cj] = hexCenter(model, x, y);
       return v.hexagon.map(([i, j]) => [ci + i, cj + j]);
     }
-    const t = model.shape === 'square' ? v.square : (isUp(model, x, y) ? v.up : v.down);
+    const t = model.shape === 'square' ? v.square :
+              model.vertical ? (isUp(model, x, y) ? v.left : v.right) :
+              (isUp(model, x, y) ? v.up : v.down);
     return t.map(([i, j]) => [x + i, y + j]);
   }
 
   // Trixel triangles that make up a cell, as lattice vertex triples.
   function cellTriangles(model, x, y) {
     if (model.shape === 'hexagon') {
-      const [ci, cj] = hexCenter(x, y);
-      const UP = [[1, 0], [2, 1], [0, 1]], DOWN = [[0, 0], [2, 0], [1, 1]];
+      const [ci, cj] = hexCenter(model, x, y);
+      // Clockwise on screen. Vertical: left/right pointing trixels.
+      const UP = model.vertical ? [[1, 0], [1, 2], [0, 1]] : [[1, 0], [2, 1], [0, 1]];
+      const DOWN = model.vertical ? [[1, 1], [0, 2], [0, 0]] : [[0, 0], [2, 0], [1, 1]];
       return model.doc.geometry.trixels.hexagon.map(([dx, dy]) => {
         const tx = ci + dx, ty = cj + dy;
         const t = ((tx + ty) & 1) === 0 ? UP : DOWN;
@@ -97,13 +104,16 @@
   }
 
   function vertexToWorld(model, i, j) {
+    if (model.vertical) return [i * model.rowHeight, j];
     return [i, j * model.rowHeight];
   }
 
   function neighbors(model, x, y) {
     const n = model.doc.geometry.neighbors;
     const t = model.shape === 'square' ? n.square :
-              model.shape === 'hexagon' ? ((x & 1) ? n.oddColumn : n.evenColumn) :
+              model.shape === 'hexagon' ?
+                (model.vertical ? ((y & 1) ? n.oddRow : n.evenRow) : ((x & 1) ? n.oddColumn : n.evenColumn)) :
+              model.vertical ? (isUp(model, x, y) ? n.left : n.right) :
               (isUp(model, x, y) ? n.up : n.down);
     return t.map(([dx, dy]) => [x + dx, y + dy]);
   }
@@ -111,6 +121,11 @@
   // Cell under a world point (same rule as the editor and the C++ renderer).
   function cellAt(model, wx, wy) {
     if (model.shape === 'square') return [Math.floor(wx), Math.floor(wy)];
+    if (model.vertical) {
+      const t = trixelAt(model.rowHeight, wy, wx);
+      const c = model.shape === 'hexagon' ? hexOfTrixel(t[0], t[1]) : t;
+      return [c[1], c[0]];
+    }
     const t = trixelAt(model.rowHeight, wx, wy);
     return model.shape === 'hexagon' ? hexOfTrixel(t[0], t[1]) : t;
   }
@@ -141,6 +156,11 @@
   }
 
   function canvasSize(model, scale) {
+    if (model.vertical) {
+      const [h, w] = canvasSize(Object.assign({}, model, { vertical: false,
+                                width: model.height, height: model.width }), scale);
+      return [w, h];
+    }
     if (model.shape === 'square')
       return [model.width * scale, model.height * scale];
     if (model.shape === 'hexagon')

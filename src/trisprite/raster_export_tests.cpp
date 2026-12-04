@@ -105,6 +105,37 @@ TEST(RasterExport, TrixelSizeIsEquilateral)
   EXPECT_EQ(int(4 * doc::trixel::kRowHeight * 64), sz.h);    // 443
 }
 
+TEST(RasterExport, VerticalFixturesAreTransposedImages)
+{
+  // A vertical sprite with swapped cells renders as the swapped image of
+  // the horizontal sprite, pixel for pixel, at every scale.
+  auto fixtures = make_fixtures();
+  auto find = [&](const char* name) -> const Sprite* {
+    for (auto& f : fixtures)
+      if (f.name == name)
+        return f.sprite.get();
+    return nullptr;
+  };
+  const std::pair<const char*, const char*> pairs[] = {
+    { "iso_cubes", "columns_iso_cubes" }, { "hexels", "hexels_pointy" } };
+  for (auto& p : pairs) {
+    const Sprite* h = find(p.first);
+    const Sprite* v = find(p.second);
+    ASSERT_TRUE(h && v);
+    ASSERT_TRUE(v->lattice().isVertical());
+    for (int scale : { 1, 3, 8, 13 }) {
+      ImageRef a = render_frame(h, 0, scale);
+      ImageRef b = render_frame(v, 0, scale);
+      ASSERT_EQ(a->width(), b->height());
+      ASSERT_EQ(a->height(), b->width());
+      for (int y=0; y<a->height(); ++y)
+        for (int x=0; x<a->width(); ++x)
+          ASSERT_EQ(get_pixel(a.get(), x, y), get_pixel(b.get(), y, x))
+            << p.second << " scale " << scale << " pixel " << x << "," << y;
+    }
+  }
+}
+
 TEST(RasterExport, PngRoundTrip)
 {
   auto spr = makeSprite(CellShape::Triangle);

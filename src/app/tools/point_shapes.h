@@ -64,7 +64,7 @@ public:
                          doc::LatticeBrushShape::Triangle:
                          doc::LatticeBrushShape::Round);
       for (const gfx::Point& c : doc::lattice_brush_cells(
-             loop->sprite()->cellShape(), kind, m_brush->size(), gfx::Point(x, y) + origin))
+             loop->sprite()->lattice(), kind, m_brush->size(), gfx::Point(x, y) + origin))
         doInkHline(c.x - origin.x, c.y - origin.y, c.x - origin.x, loop);
       return;
     }
@@ -124,7 +124,7 @@ public:
       floodfillBounds(loop, x, y),
       loop->getTolerance(),
       loop->getContiguous(),
-      loop->sprite()->cellShape(),
+      loop->sprite()->lattice(),
       loop->getCelOrigin(),
       loop, (AlgoHLine)doInkHline);
   }

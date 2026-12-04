@@ -13,10 +13,11 @@ extends RefCounted
 ## three_d: false gives 2D vertices with Y down (for MeshInstance2D and
 ## TrixelCanvas2D); true gives 3D vertices in the XY plane with Y up,
 ## front faces towards +Z, and an unshaded vertex-color material.
+## vertical: the cells use a vertical lattice (TrixelGeometry).
 ## Returns null when every cell is empty.
 static func build(shape: int, width: int, height: int, rgba: PackedByteArray,
-		unit: float, centered: bool, three_d: bool) -> ArrayMesh:
-	var pivot := TrixelGeometry.world_size(shape, width, height) / 2.0 if centered else Vector2.ZERO
+		unit: float, centered: bool, three_d: bool, vertical := false) -> ArrayMesh:
+	var pivot := TrixelGeometry.world_size(shape, width, height, vertical) / 2.0 if centered else Vector2.ZERO
 	var verts2 := PackedVector2Array()
 	var verts3 := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -29,10 +30,10 @@ static func build(shape: int, width: int, height: int, rgba: PackedByteArray,
 				continue
 			translucent = translucent or a < 255
 			var color := Color8(rgba[o], rgba[o + 1], rgba[o + 2], a)
-			for tri in TrixelGeometry.cell_triangles(shape, x, y):
+			for tri in TrixelGeometry.cell_triangles(shape, x, y, vertical):
 				var p := []
 				for v in tri:
-					p.append((TrixelGeometry.vertex_to_world(shape, v) - pivot) * unit)
+					p.append((TrixelGeometry.vertex_to_world(shape, v, vertical) - pivot) * unit)
 				if three_d:
 					var q := [Vector3(p[0].x, -p[0].y, 0), Vector3(p[1].x, -p[1].y, 0), Vector3(p[2].x, -p[2].y, 0)]
 					# Godot front faces are clockwise as seen by the camera (from +Z).

@@ -368,6 +368,7 @@ Document* Document::duplicate(DuplicateType type) const
       sourceSprite->palette(frame_t(0))->size()));
 
   spriteCopyPtr->setCellShape(sourceSprite->cellShape());
+  spriteCopyPtr->setLatticeOrientation(sourceSprite->latticeOrientation());
 
   std::unique_ptr<Document> documentCopy(new Document(spriteCopyPtr.get()));
   Sprite* spriteCopy = spriteCopyPtr.release();

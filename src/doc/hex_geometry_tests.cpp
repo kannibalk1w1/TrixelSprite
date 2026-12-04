@@ -12,6 +12,7 @@
 
 #include "doc/hex_geometry.h"
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <random>
@@ -264,4 +265,91 @@ int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
+}
+
+TEST(VerticalLattice, CellsMatchTheirOutlines)
+{
+  // Checks the vertical lattice from its outlines only: each outline is
+  // clockwise on screen, its centre maps back to the cell, and each
+  // neighbour shares exactly one edge (two vertices).
+  for (CellShape shape : { CellShape::Triangle, CellShape::Hexagon }) {
+    for (auto o : { LatticeOrientation::Horizontal, LatticeOrientation::Vertical }) {
+      const Lattice lattice(shape, o);
+      for (int y=-5; y<=5; ++y)
+        for (int x=-5; x<=5; ++x) {
+          const Point cell(x, y);
+          const auto v = cell_outline(lattice, cell);
+          ASSERT_EQ(shape == CellShape::Triangle ? 3u: 6u, v.size());
+          double area2 = 0, cx = 0, cy = 0;
+          for (size_t k=0; k<v.size(); ++k) {
+            const PointF a = lattice_vertex_to_world(lattice, v[k]);
+            const PointF b = lattice_vertex_to_world(lattice, v[(k+1) % v.size()]);
+            area2 += a.x*b.y - b.x*a.y;
+            cx += a.x / v.size();
+            cy += a.y / v.size();
+          }
+          EXPECT_GT(area2, 0);      // clockwise with Y down
+          const PointF c = lattice_cell_center(lattice, cell);
+          EXPECT_NEAR(cx, c.x, 1e-9);
+          EXPECT_NEAR(cy, c.y, 1e-9);
+          EXPECT_EQ(cell, lattice_cell_at(lattice, c));
+
+          Point n[6];
+          const int count = lattice_neighbours(lattice, cell, n);
+          for (int m=0; m<count; ++m) {
+            const auto nv = cell_outline(lattice, n[m]);
+            int shared = 0;
+            for (auto& p : v)
+              shared += int(std::find(nv.begin(), nv.end(), p) != nv.end());
+            EXPECT_EQ(2, shared);
+          }
+        }
+    }
+  }
+}
+
+TEST(VerticalLattice, LeftAndRightCanvasEdgesAreStraight)
+{
+  // Just inside the left (right) canvas edge, every height is in the
+  // first (last) cell column. The horizontal lattice has zigzag sides.
+  const Lattice vertical(CellShape::Triangle, LatticeOrientation::Vertical);
+  const int w = 5, h = 8;
+  const gfx::SizeF size = lattice_canvas_size(vertical, w, h);
+  EXPECT_NEAR(w * trixel::kRowHeight, size.w, 1e-9);
+  EXPECT_NEAR(h + 1, size.h, 1e-9);
+  for (double y=1.01; y<size.h-1; y+=0.05) {
+    const Point left = lattice_cell_at(vertical, PointF(1e-6, y));
+    const Point right = lattice_cell_at(vertical, PointF(size.w - 1e-6, y));
+    EXPECT_EQ(0, left.x);
+    EXPECT_EQ(w-1, right.x);
+    EXPECT_TRUE(left.y >= 0 && left.y < h && right.y >= 0 && right.y < h) << y;
+  }
+  int zigzag = 0;
+  const Lattice horizontal(CellShape::Triangle);
+  for (double y=0.01; y<4; y+=0.05)
+    zigzag += int(lattice_cell_at(horizontal, PointF(0.2, y)).x != 0);
+  EXPECT_GT(zigzag, 0);
+}
+
+TEST(VerticalLattice, TranslationsAndAlignedRects)
+{
+  const Lattice tri(CellShape::Triangle, LatticeOrientation::Vertical);
+  const Lattice hexel(CellShape::Hexagon, LatticeOrientation::Vertical);
+  EXPECT_TRUE(is_lattice_translation(hexel, Point(1, 2)));
+  EXPECT_FALSE(is_lattice_translation(hexel, Point(2, 1)));
+  EXPECT_EQ(Point(3, 2), lattice_translation(hexel, Point(3, 3)));
+  EXPECT_EQ(Point(2, 2), lattice_translation(tri, Point(2, 3)));
+  EXPECT_EQ(gfx::Rect(2, 0, 4, 6), lattice_aligned_rect(tri, gfx::Rect(2, 1, 4, 5)));
+  EXPECT_EQ(gfx::Rect(7, 2, 3, 4), lattice_aligned_rect(hexel, gfx::Rect(7, 3, 3, 3)));
+  // A lattice translation keeps every neighbour offset.
+  for (const Lattice& l : { tri, hexel })
+    for (Point d : { Point(2, 0), Point(1, 1), Point(-3, 2), Point(0, -2) }) {
+      if (!is_lattice_translation(l, d))
+        continue;
+      Point a[6], b[6];
+      const int n = lattice_neighbours(l, Point(1, 1), a);
+      lattice_neighbours(l, Point(1, 1) + d, b);
+      for (int k=0; k<n; ++k)
+        EXPECT_EQ(a[k] + d, b[k]);
+    }
 }

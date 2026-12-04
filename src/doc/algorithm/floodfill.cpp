@@ -429,7 +429,7 @@ namespace {
 template<typename ImageTraits>
 void fill_cells(const Image* image, const Mask* mask, int x, int y,
                 const gfx::Rect& bounds, color_t srcColor, int tolerance,
-                CellShape shape, const gfx::Point& origin,
+                const Lattice& lattice, const gfx::Point& origin,
                 void* data, AlgoHLine proc)
 {
   auto inside = [&](int u, int v) {
@@ -462,16 +462,7 @@ void fill_cells(const Image* image, const Mask* mask, int x, int y,
     // Neighbours are computed in sprite coordinates.
     const gfx::Point sc = c + origin;
     gfx::Point n[6];
-    int count;
-    switch (shape) {
-      case CellShape::Triangle: trixel::cellNeighbours(sc, n); count = 3; break;
-      case CellShape::Hexagon: hex::cellNeighbours(sc, n); count = 6; break;
-      default:
-        n[0] = gfx::Point(sc.x-1, sc.y); n[1] = gfx::Point(sc.x+1, sc.y);
-        n[2] = gfx::Point(sc.x, sc.y-1); n[3] = gfx::Point(sc.x, sc.y+1);
-        count = 4;
-        break;
-    }
+    const int count = lattice_neighbours(lattice, sc, n);
     for (int k=0; k<count; ++k) {
       const gfx::Point q = n[k] - origin;
       if (!bounds.contains(q) || visited[index(q.x, q.y)])
@@ -505,13 +496,13 @@ void floodfill_cells(const Image* image,
                      int x, int y,
                      const gfx::Rect& bounds,
                      int tolerance, bool contiguous,
-                     CellShape shape, const gfx::Point& origin,
+                     const Lattice& lattice, const gfx::Point& origin,
                      void* data,
                      AlgoHLine proc)
 {
   // Square cells and the non-contiguous mode do not need the cell
   // topology.
-  if (shape == CellShape::Square || !contiguous) {
+  if (lattice.isSquare() || !contiguous) {
     floodfill(image, mask, x, y, bounds, tolerance, contiguous, data, proc);
     return;
   }
@@ -523,13 +514,13 @@ void floodfill_cells(const Image* image,
   const color_t src = get_pixel(image, x, y);
   switch (image->pixelFormat()) {
     case IMAGE_RGB:
-      fill_cells<RgbTraits>(image, mask, x, y, area, src, tolerance, shape, origin, data, proc);
+      fill_cells<RgbTraits>(image, mask, x, y, area, src, tolerance, lattice, origin, data, proc);
       break;
     case IMAGE_GRAYSCALE:
-      fill_cells<GrayscaleTraits>(image, mask, x, y, area, src, tolerance, shape, origin, data, proc);
+      fill_cells<GrayscaleTraits>(image, mask, x, y, area, src, tolerance, lattice, origin, data, proc);
       break;
     case IMAGE_INDEXED:
-      fill_cells<IndexedTraits>(image, mask, x, y, area, src, tolerance, shape, origin, data, proc);
+      fill_cells<IndexedTraits>(image, mask, x, y, area, src, tolerance, lattice, origin, data, proc);
       break;
     default:
       break;

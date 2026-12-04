@@ -24,7 +24,7 @@ namespace doc {
 
   // Cells covered by a brush placed on "center" (sprite coordinates).
   // Size 1 is the centre cell only.
-  std::vector<gfx::Point> lattice_brush_cells(CellShape shape, LatticeBrushShape kind,
+  std::vector<gfx::Point> lattice_brush_cells(const Lattice& lattice, LatticeBrushShape kind,
                                               int size, const gfx::Point& center);
 
 } // namespace doc

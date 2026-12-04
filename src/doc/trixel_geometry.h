@@ -27,6 +27,60 @@ namespace doc {
     return value >= int(CellShape::Square) && value <= int(CellShape::Hexagon);
   }
 
+  // Direction of the lattice. Horizontal: rows of up/down trixels and
+  // flat-top hexels (straight top and bottom canvas edges). Vertical:
+  // the same lattice turned 90 degrees, so trixels point left/right,
+  // hexels are pointy-top and the left and right canvas edges are
+  // straight. Square cells ignore it.
+  enum class LatticeOrientation : uint8_t {
+    Horizontal = 0,
+    Vertical = 1,
+  };
+
+  inline bool is_valid_lattice_orientation(int value) {
+    return value == 0 || value == 1;
+  }
+
+  // Cell shape and orientation of a sprite. Cell (x, y) is always image
+  // entry (x, y), with x to the right and y down on screen.
+  //
+  // A vertical lattice is the horizontal lattice with X and Y swapped
+  // (cells, lattice vertices and world positions). So vertical cell
+  // (x, y) is horizontal cell (y, x), and vertical vertex (i, j) is at
+  // world position (i*sqrt(3), j). Use the lattice_* functions in
+  // hex_geometry.h, which do this swap.
+  struct Lattice {
+    CellShape shape = CellShape::Square;
+    LatticeOrientation orientation = LatticeOrientation::Horizontal;
+
+    Lattice() { }
+    Lattice(CellShape shape, LatticeOrientation orientation = LatticeOrientation::Horizontal)
+      : shape(shape), orientation(orientation) { }
+
+    bool isSquare() const { return shape == CellShape::Square; }
+    bool isTrixel() const { return shape == CellShape::Triangle; }
+    bool isHexel() const { return shape == CellShape::Hexagon; }
+    // True when coordinates must be swapped (never for square cells).
+    bool isVertical() const {
+      return orientation == LatticeOrientation::Vertical && !isSquare();
+    }
+    // The same shape with horizontal orientation.
+    Lattice horizontal() const { return Lattice(shape); }
+
+    bool operator==(const Lattice& o) const {
+      return shape == o.shape && orientation == o.orientation;
+    }
+    bool operator!=(const Lattice& o) const { return !operator==(o); }
+  };
+
+  // Swaps X and Y. Maps between the vertical and horizontal lattices.
+  inline gfx::Point swap_xy(const gfx::Point& p) { return gfx::Point(p.y, p.x); }
+  inline gfx::PointF swap_xy(const gfx::PointF& p) { return gfx::PointF(p.y, p.x); }
+  inline gfx::Size swap_xy(const gfx::Size& s) { return gfx::Size(s.h, s.w); }
+  inline gfx::SizeF swap_xy(const gfx::SizeF& s) { return gfx::SizeF(s.h, s.w); }
+  inline gfx::Rect swap_xy(const gfx::Rect& r) { return gfx::Rect(r.y, r.x, r.h, r.w); }
+  inline gfx::RectF swap_xy(const gfx::RectF& r) { return gfx::RectF(r.y, r.x, r.h, r.w); }
+
   // Equilateral triangle lattice with horizontal rows.
   //
   // Cell (x, y) is entry (x, y) of a normal image buffer. Cells in one

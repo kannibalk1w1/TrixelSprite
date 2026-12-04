@@ -160,7 +160,9 @@ function showCell() {
   if (!selected) { $('cellInfo').innerHTML = '<dt>—</dt><dd>Click a trixel</dd>'; return; }
   const [x, y] = selected;
   const c = Trixel.compose(model, frame).get(x + ',' + y);
-  const orient = model.shape === 'square' ? 'square' : (Trixel.isUp(model, x, y) ? 'up ▲' : 'down ▼');
+  const orient = model.shape === 'square' ? 'square' :
+                 model.vertical ? (Trixel.isUp(model, x, y) ? 'left ◀' : 'right ▶') :
+                 (Trixel.isUp(model, x, y) ? 'up ▲' : 'down ▼');
   $('cellInfo').innerHTML =
     `<dt>Cell</dt><dd>${x}, ${y}</dd><dt>Shape</dt><dd>${orient}</dd>` +
     `<dt>Vertices</dt><dd>${Trixel.cellVertices(model, x, y).map(v => '(' + v + ')').join(' ')}</dd>` +

@@ -70,6 +70,11 @@ namespace doc {
     bool isHexel() const { return m_cellShape == CellShape::Hexagon; }
     bool isSquare() const { return m_cellShape == CellShape::Square; }
 
+    // Lattice direction of trixel and hexel sprites.
+    LatticeOrientation latticeOrientation() const { return m_latticeOrientation; }
+    void setLatticeOrientation(LatticeOrientation o) { m_latticeOrientation = o; }
+    Lattice lattice() const { return Lattice(m_cellShape, m_latticeOrientation); }
+
     gfx::Rect bounds() const { return gfx::Rect(0, 0, m_width, m_height); }
     int width() const { return m_width; }
     int height() const { return m_height; }
@@ -165,6 +170,7 @@ namespace doc {
     int m_width;                           // image width (in pixels)
     int m_height;                          // image height (in pixels)
     CellShape m_cellShape;                 // shape of each cell
+    LatticeOrientation m_latticeOrientation;
     frame_t m_frames;                      // how many frames has this sprite
     std::vector<int> m_frlens;             // duration per frame
     PalettesList m_palettes;               // list of palettes

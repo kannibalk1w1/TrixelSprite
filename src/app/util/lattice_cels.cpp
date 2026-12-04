@@ -33,7 +33,7 @@ using namespace doc;
 
 LatticeTransform canvas_lattice_transform(const Sprite* sprite, int angle, int mirror)
 {
-  const CellShape shape = sprite->cellShape();
+  const Lattice shape = sprite->lattice();
   const int w = sprite->width(), h = sprite->height();
   const int steps = ((angle / 60) % 6 + 6) % 6;
 
@@ -59,7 +59,7 @@ bool transform_lattice_cels(Context* context, const CelList& cels,
   Document* document = writer.document();
   Sprite* sprite = writer.sprite();
   if (!document || !sprite || sprite->isSquare() ||
-      !is_valid_transform(sprite->cellShape(), t))
+      !is_valid_transform(sprite->lattice(), t))
     return false;
 
   // Unique cel data (linked cels share one).
@@ -73,7 +73,7 @@ bool transform_lattice_cels(Context* context, const CelList& cels,
     if (cel->layer()->isBackground() && !clipsBackground) {
       for (int y=0; y<sprite->height() && !clipsBackground; ++y)
         for (int x=0; x<sprite->width(); ++x)
-          if (!sprite->bounds().contains(transform_cell(sprite->cellShape(), t, gfx::Point(x, y)))) {
+          if (!sprite->bounds().contains(transform_cell(sprite->lattice(), t, gfx::Point(x, y)))) {
             clipsBackground = true;
             break;
           }
@@ -97,7 +97,7 @@ bool transform_lattice_cels(Context* context, const CelList& cels,
     const bool bg = cel->layer()->isBackground();
     gfx::Point origin;
     ImageRef moved = transform_cells_image(
-      image, cel->position(), sprite->cellShape(), t,
+      image, cel->position(), sprite->lattice(), t,
       bg ? document->bgColor(cel->layer()): image->maskColor(), origin);
 
     if (bg) {

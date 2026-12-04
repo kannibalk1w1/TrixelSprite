@@ -209,6 +209,31 @@ std::vector<Fixture> make_fixtures()
     list.push_back({ "hexels", "Hexel sprite 7x4: border, diagonal stripes, odd columns lower", std::move(s) });
   }
   {
+    // The iso_cubes cells with X and Y swapped, on a vertical lattice:
+    // the same art turned 90 degrees and mirrored.
+    auto s = blank(6, 14);
+    s->setLatticeOrientation(LatticeOrientation::Vertical);
+    const Image* src = nullptr;
+    for (auto& f : list)
+      if (f.name == "iso_cubes")
+        src = firstImage(f.sprite.get());
+    Image* img = firstImage(s.get());
+    for (int y=0; y<src->height(); ++y)
+      for (int x=0; x<src->width(); ++x)
+        put_pixel(img, y, x, get_pixel(src, x, y));
+    list.push_back({ "columns_iso_cubes", "Vertical trixel lattice: iso_cubes with X and Y swapped", std::move(s) });
+  }
+  {
+    auto s = blank(4, 7, CellShape::Hexagon);
+    s->setLatticeOrientation(LatticeOrientation::Vertical);
+    Image* img = firstImage(s.get());
+    for (int r=0; r<4; ++r)
+      for (int q=0; q<7; ++q)
+        if (q == 0 || r == 0 || q == 6 || r == 3 || (q + r) % 3 == 0)
+          put_pixel(img, r, q, rgba(40 + q*30, 220 - r*50, 120 + ((q+r)&1)*100, 255));
+    list.push_back({ "hexels_pointy", "Pointy-top hexels: the hexels fixture with X and Y swapped", std::move(s) });
+  }
+  {
     auto s = blank(4, 4, CellShape::Square);
     Image* img = firstImage(s.get());
     put_pixel(img, 0, 0, red);

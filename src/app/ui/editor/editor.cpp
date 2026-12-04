@@ -372,7 +372,7 @@ Site Editor::getSite() const
 render::Projection Editor::projection() const
 {
   return render::Projection(
-    m_zoom, m_sprite ? m_sprite->cellShape(): doc::CellShape::Square);
+    m_zoom, m_sprite ? m_sprite->lattice(): doc::Lattice());
 }
 
 void Editor::setZoom(const render::Zoom& zoom)
@@ -675,24 +675,30 @@ void Editor::drawTrixelGrid(Graphics* g, const gfx::Rect& spriteBounds, const ap
   c = gfx::rgba(gfx::getr(c), gfx::getg(c), gfx::getb(c), alpha);
 
   const render::Projection proj = projection();
-  const double s = proj.zoom().scale();
-  auto pt = [&](int i, int j) {
-    return gfx::Point(spriteBounds.x + int(std::floor(i * s)),
-                      spriteBounds.y + int(std::floor(j * doc::trixel::kRowHeight * s)));
-  };
 
   // Only the cells that touch the area being painted (one cell margin).
-  const gfx::Rect spriteCells = m_sprite->bounds();
+  gfx::Rect spriteCells = m_sprite->bounds();
   gfx::Rect canvasClip = g->getClipBounds();
   canvasClip.offset(-spriteBounds.x, -spriteBounds.y);
   gfx::Rect cells = proj.canvasToCells(canvasClip);
   cells.enlarge(1);
   cells &= spriteCells;
 
+  // A vertical lattice is drawn as the horizontal one with X and Y
+  // swapped: the loops below use horizontal cells and vertices.
+  const bool vertical = proj.isVertical();
+  if (vertical) {
+    spriteCells = doc::swap_xy(spriteCells);
+    cells = doc::swap_xy(cells);
+  }
+  auto pt = [&](const gfx::Point& v) {
+    return spriteBounds.origin() + proj.vertexToCanvas(vertical ? doc::swap_xy(v): v);
+  };
+
   // Each lattice edge is drawn once, from vertex to vertex, so the
   // pixels do not depend on how the screen update is split.
   auto edge = [&](const gfx::Point& a, const gfx::Point& b) {
-    g->drawLine(c, pt(a.x, a.y), pt(b.x, b.y));
+    g->drawLine(c, pt(a), pt(b));
   };
 
   if (m_sprite->isHexel()) {
@@ -864,10 +870,8 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
       // 60/120 degree lattice lines).
       if (symmetryMode != (int)app::gen::SymmetryMode::NONE) {
         const gfx::Point c = tools::LatticeSymmetry::centerFor(
-          m_sprite->cellShape(), symmetryMode, x, y);
-        const double s = m_zoom.scale();
-        const gfx::Point o(spriteRect.x + int(std::floor(c.x * s)),
-                           spriteRect.y + int(std::floor(c.y * doc::trixel::kRowHeight * s)));
+          m_sprite->lattice(), symmetryMode, x, y);
+        const gfx::Point o = spriteRect.origin() + projection().vertexToCanvas(c);
         const gfx::Color color = color_utils::color_for_ui(m_docPref.grid.color());
         const bool rotational = (symmetryMode & ((int)app::gen::SymmetryMode::ROTATIONAL_60 |
                                                  (int)app::gen::SymmetryMode::ROTATIONAL_90 |
@@ -1060,14 +1064,13 @@ void Editor::drawMask(Graphics* g)
   if (!m_sprite->isSquare()) {
     // Marching ants along the trixel/hexel edges of the selection.
     const Mask* mask = m_document->mask();
-    const double s = m_zoom.scale();
+    const render::Projection proj = projection();
     auto pt = [&](const gfx::Point& v) {
-      return gfx::Point(x + int(std::floor(v.x * s)),
-                        y + int(std::floor(v.y * doc::trixel::kRowHeight * s)));
+      return gfx::Point(x, y) + proj.vertexToCanvas(v);
     };
     CheckedDrawMode checked(g, m_antsOffset);
     for (const auto& e : doc::region_outline(
-           m_sprite->cellShape(), mask->bounds(),
+           m_sprite->lattice(), mask->bounds(),
            [mask](int u, int v) { return mask->containsPoint(u, v); })) {
       // Bresenham with 1-pixel lines, so the checked pattern applies.
       gfx::Point a = pt(e.first), b = pt(e.second);
@@ -1306,10 +1309,7 @@ Point Editor::editorToScreen(const gfx::Point& pt)
 
 gfx::Point Editor::trixelVertexToScreen(const gfx::Point& v)
 {
-  gfx::Point origin = editorToScreen(gfx::Point(0, 0));
-  double s = m_zoom.scale();
-  return gfx::Point(origin.x + int(std::floor(v.x * s)),
-                    origin.y + int(std::floor(v.y * doc::trixel::kRowHeight * s)));
+  return editorToScreen(gfx::Point(0, 0)) + projection().vertexToCanvas(v);
 }
 
 Rect Editor::screenToEditor(const Rect& rc)
@@ -1939,7 +1939,7 @@ void Editor::pasteImage(const Image* image, const Mask* mask)
     // Paste trixel/hexel content only at lattice translations of its
     // original position, so the cells keep their shape.
     gfx::Point d = doc::lattice_translation(
-      sprite->cellShape(), gfx::Point(x, y) - mask->bounds().origin());
+      sprite->lattice(), gfx::Point(x, y) - mask->bounds().origin());
     x = mask->bounds().x + d.x;
     y = mask->bounds().y + d.y;
   }
@@ -2080,7 +2080,7 @@ gfx::Point Editor::calcExtraPadding(const Zoom& zoom)
   View* view = View::getView(this);
   if (view) {
     Rect vp = view->viewportBounds();
-    gfx::Size canvasSize = render::Projection(zoom, m_sprite->cellShape())
+    gfx::Size canvasSize = render::Projection(zoom, m_sprite->lattice())
       .canvasSize(m_sprite->width(), m_sprite->height());
     return gfx::Point(
       std::max<int>(vp.w/2, vp.w - canvasSize.w),

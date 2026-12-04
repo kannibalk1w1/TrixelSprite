@@ -12,6 +12,9 @@ signal animation_finished(tag: String)
 
 @export_enum("Square:0", "Triangle:1", "Hexagon:2") var cell_shape: int = TrixelGeometry.Shape.TRIANGLE:
 	set(v): cell_shape = v; _mark_dirty()
+## Vertical lattice: trixels point left/right, hexels are pointy-top.
+@export var vertical := false:
+	set(v): vertical = v; _mark_dirty()
 @export var cell_width := 1:
 	set(v): cell_width = v; _mark_dirty()
 @export var cell_height := 1:
@@ -121,20 +124,20 @@ func set_cell(x: int, y: int, color: Color, in_frame := -1) -> void:
 ## The cell under a local position, or (-1, -1) outside the canvas.
 func cell_at(local_position: Vector2) -> Vector2i:
 	var world := local_position / unit + _pivot()
-	var c := TrixelGeometry.cell_at(cell_shape, world)
+	var c := TrixelGeometry.cell_at(cell_shape, world, vertical)
 	return c if _inside(c.x, c.y) else Vector2i(-1, -1)
 
 
 ## Outline of a cell in local coordinates.
 func cell_polygon(x: int, y: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for p in TrixelGeometry.cell_polygon(cell_shape, x, y):
+	for p in TrixelGeometry.cell_polygon(cell_shape, x, y, vertical):
 		out.append((p - _pivot()) * unit)
 	return out
 
 
 func get_rect() -> Rect2:
-	var size := TrixelGeometry.world_size(cell_shape, cell_width, cell_height) * unit
+	var size := TrixelGeometry.world_size(cell_shape, cell_width, cell_height, vertical) * unit
 	return Rect2(-size / 2.0 if centered else Vector2.ZERO, size)
 
 
@@ -143,7 +146,7 @@ func _inside(x: int, y: int) -> bool:
 
 
 func _pivot() -> Vector2:
-	return TrixelGeometry.world_size(cell_shape, cell_width, cell_height) / 2.0 if centered else Vector2.ZERO
+	return TrixelGeometry.world_size(cell_shape, cell_width, cell_height, vertical) / 2.0 if centered else Vector2.ZERO
 
 
 func _mark_dirty() -> void:
@@ -155,6 +158,6 @@ func _draw() -> void:
 	if frame >= frames.size():
 		return
 	if not _meshes.has(frame):
-		_meshes[frame] = TrixelMesh.build(cell_shape, cell_width, cell_height, frames[frame], unit, centered, false)
+		_meshes[frame] = TrixelMesh.build(cell_shape, cell_width, cell_height, frames[frame], unit, centered, false, vertical)
 	if _meshes[frame]:
 		draw_mesh(_meshes[frame], null)

@@ -160,13 +160,15 @@ void LatticeSymmetry::generateStrokes(const Stroke& mainStroke, Strokes& strokes
   }
 }
 
-gfx::Point LatticeSymmetry::centerFor(doc::CellShape shape, int mode, int x, int y)
+gfx::Point LatticeSymmetry::centerFor(const doc::Lattice& shape, int mode, int x, int y)
 {
   // The symmetry point as a lattice vertex (or the nearest hexel centre).
   gfx::Point center(x, y);
-  if (shape == doc::CellShape::Hexagon) {
-    center = doc::hex::centerVertex(doc::hex::cellAt(
-      gfx::PointF(x, y * doc::trixel::kRowHeight)));
+  if (shape.isHexel()) {
+    const gfx::Point cell = doc::lattice_cell_at(
+      shape, doc::lattice_vertex_to_world(shape, center));
+    center = (shape.isVertical() ? doc::swap_xy(doc::hex::centerVertex(doc::swap_xy(cell))):
+                                   doc::hex::centerVertex(cell));
   }
   else if (((x + y) & 1) == 0) {
     // Keep the axis that a single mirror uses on the guide line.
@@ -179,7 +181,7 @@ gfx::Point LatticeSymmetry::centerFor(doc::CellShape shape, int mode, int x, int
 }
 
 std::vector<doc::LatticeTransform> LatticeSymmetry::groupForMode(
-  doc::CellShape shape, int mode, int x, int y)
+  const doc::Lattice& shape, int mode, int x, int y)
 {
   const gfx::Point center = centerFor(shape, mode, x, y);
 

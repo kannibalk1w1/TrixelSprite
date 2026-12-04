@@ -26,6 +26,7 @@
 #include "gfx/region.h"
 
 #include <climits>
+#include <utility>
 
 namespace app {
 namespace tools {
@@ -253,7 +254,9 @@ void ToolLoopManager::calculateDirtyArea(const Strokes& strokes)
     // repainted.
     if (m_toolLoop->sprite() && !m_toolLoop->sprite()->isSquare()) {
       const int size = (m_toolLoop->getBrush() ? m_toolLoop->getBrush()->size(): 1);
-      const int mx = 2*size + 1, my = size + 1;
+      int mx = 2*size + 1, my = size + 1;
+      if (m_toolLoop->sprite()->lattice().isVertical())
+        std::swap(mx, my);     // the narrow cell direction is Y
       r = Rect(r.x - mx, r.y - my, r.w + 2*mx, r.h + 2*my);
     }
 

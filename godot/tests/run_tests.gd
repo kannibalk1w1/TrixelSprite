@@ -33,6 +33,7 @@ func _init() -> void:
 		check(doc.error.is_empty(), name + ": read error: " + doc.error)
 		if not doc.error.is_empty():
 			continue
+		check(doc.vertical == (name in ["columns_iso_cubes", "hexels_pointy"]), name + ": lattice orientation")
 		var cells := doc.compose(0)
 		check(doc.error.is_empty(), name + ": compose error: " + doc.error)
 		_check_raster(name, doc, cells, dir.path_join(name + ".png"))
@@ -51,7 +52,7 @@ func _init() -> void:
 func _check_raster(name: String, doc: TrixelDocument, cells: PackedByteArray, png_path: String) -> void:
 	var expected := Image.load_from_file(png_path)
 	expected.convert(Image.FORMAT_RGBA8)
-	var img := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, cells, 16)
+	var img := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, cells, 16, doc.vertical)
 	check(img.get_size() == expected.get_size(), "%s: raster size %s vs PNG %s" % [name, img.get_size(), expected.get_size()])
 	if img.get_size() != expected.get_size():
 		return
@@ -78,7 +79,7 @@ func _visible_cells(doc: TrixelDocument, cells: PackedByteArray) -> int:
 # on its cell and has the cell's color.
 func _check_mesh_2d(name: String, doc: TrixelDocument, cells: PackedByteArray) -> void:
 	var unit := 3.0
-	var mesh := TrixelMesh.build(doc.cell_shape, doc.width, doc.height, cells, unit, true, false)
+	var mesh := TrixelMesh.build(doc.cell_shape, doc.width, doc.height, cells, unit, true, false, doc.vertical)
 	var visible := _visible_cells(doc, cells)
 	if visible == 0:
 		check(mesh == null, name + ": empty frame gives no mesh")
@@ -88,11 +89,11 @@ func _check_mesh_2d(name: String, doc: TrixelDocument, cells: PackedByteArray) -
 	var colors: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 	var per_cell: int = [2, 1, 6][doc.cell_shape]
 	check(verts.size() == visible * per_cell * 3, name + ": 2D mesh triangle count")
-	var pivot := TrixelGeometry.world_size(doc.cell_shape, doc.width, doc.height) / 2.0
+	var pivot := TrixelGeometry.world_size(doc.cell_shape, doc.width, doc.height, doc.vertical) / 2.0
 	var ok := true
 	for t in range(0, verts.size(), 3):
 		var cen := (verts[t] + verts[t + 1] + verts[t + 2]) / 3.0 / unit + pivot
-		var c := TrixelGeometry.cell_at(doc.cell_shape, cen)
+		var c := TrixelGeometry.cell_at(doc.cell_shape, cen, doc.vertical)
 		var o := (c.y * doc.width + c.x) * 4
 		var expected := Color8(cells[o], cells[o + 1], cells[o + 2], cells[o + 3])
 		if colors[t] != expected or colors[t + 1] != expected or colors[t + 2] != expected:
@@ -102,7 +103,7 @@ func _check_mesh_2d(name: String, doc: TrixelDocument, cells: PackedByteArray) -
 
 # 3D: Y up, front faces clockwise from +Z, unshaded vertex-color material.
 func _check_mesh_3d(name: String, doc: TrixelDocument, cells: PackedByteArray) -> void:
-	var mesh := TrixelMesh.build(doc.cell_shape, doc.width, doc.height, cells, 1.0, true, true)
+	var mesh := TrixelMesh.build(doc.cell_shape, doc.width, doc.height, cells, 1.0, true, true, doc.vertical)
 	if mesh == null:
 		return
 	var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -114,7 +115,7 @@ func _check_mesh_3d(name: String, doc: TrixelDocument, cells: PackedByteArray) -
 	check(ok, name + ": 3D triangles are clockwise seen from +Z")
 	# Y up: the top row of the sprite has the largest Y.
 	var aabb := mesh.get_aabb()
-	var ws := TrixelGeometry.world_size(doc.cell_shape, doc.width, doc.height)
+	var ws := TrixelGeometry.world_size(doc.cell_shape, doc.width, doc.height, doc.vertical)
 	check(aabb.position.y >= -ws.y / 2.0 - 1e-4 and aabb.end.y <= ws.y / 2.0 + 1e-4, name + ": 3D mesh inside the canvas")
 	var mat: StandardMaterial3D = mesh.surface_get_material(0)
 	check(mat.vertex_color_use_as_albedo and mat.vertex_color_is_srgb and mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED,
@@ -126,6 +127,7 @@ func _check_mesh_3d(name: String, doc: TrixelDocument, cells: PackedByteArray) -
 func _check_canvas(name: String, doc: TrixelDocument) -> void:
 	var canvas := TrixelCanvas2D.new()
 	canvas.cell_shape = doc.cell_shape
+	canvas.vertical = doc.vertical
 	canvas.cell_width = doc.width
 	canvas.cell_height = doc.height
 	canvas.frames = [doc.compose(0)]

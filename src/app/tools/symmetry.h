@@ -107,7 +107,7 @@ namespace app {
     // rotated copies are exact cells of the same shape.
     class LatticeSymmetry : public Symmetry {
     public:
-      LatticeSymmetry(doc::CellShape shape, const std::vector<doc::LatticeTransform>& group)
+      LatticeSymmetry(const doc::Lattice& shape, const std::vector<doc::LatticeTransform>& group)
         : m_shape(shape), m_group(group) { }
       void generateStrokes(const Stroke& mainStroke, Strokes& strokes,
                            ToolLoop* loop) override;
@@ -117,14 +117,14 @@ namespace app {
       // mirrors, the diagonal modes the 60/120 degree lattice mirrors,
       // and the rotational modes 2-, 3- or 6-way (90 acts as 180).
       static std::vector<doc::LatticeTransform> groupForMode(
-        doc::CellShape shape, int mode, int x, int y);
+        const doc::Lattice& shape, int mode, int x, int y);
 
       // The lattice vertex used as centre for the symmetry point (x, y)
       // (a hexel centre for hexel sprites). Guides are drawn through it.
-      static gfx::Point centerFor(doc::CellShape shape, int mode, int x, int y);
+      static gfx::Point centerFor(const doc::Lattice& shape, int mode, int x, int y);
 
     private:
-      doc::CellShape m_shape;
+      doc::Lattice m_shape;
       std::vector<doc::LatticeTransform> m_group;
     };
 

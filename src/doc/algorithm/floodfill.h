@@ -36,7 +36,7 @@ namespace doc {
                          int x, int y,
                          const gfx::Rect& bounds,
                          int tolerance, bool contiguous,
-                         CellShape shape, const gfx::Point& origin,
+                         const Lattice& lattice, const gfx::Point& origin,
                          void* data,
                          AlgoHLine proc);
 

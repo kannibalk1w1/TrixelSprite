@@ -21,6 +21,7 @@
 #include "doc/site.h"
 #include "doc/sprite.h"
 #include "doc/document.h"
+#include "doc/hex_geometry.h"
 
 #include <cstdio>
 #include <memory>
@@ -65,22 +66,20 @@ void NewSpriteFromSelectionCommand::onExecute(Context* context)
 
   Palette* palette = sprite->palette(site.frame());
 
-  // Trixel orientation depends on x+y parity, and hexel columns on x
-  // parity. Add one empty column when the selection origin would change
-  // the cell layout.
-  int dx = 0;
-  if (sprite->isTrixel() &&
-      !doc::trixel::isUp(mask->bounds().x, mask->bounds().y))
-    dx = 1;
-  else if (sprite->isHexel() && (mask->bounds().x & 1))
-    dx = 1;
+  // Trixel orientation depends on x+y parity, and hexel columns (rows
+  // for a vertical lattice) on x (y) parity. Add one empty column (row)
+  // when the selection origin would change the cell layout.
+  const gfx::Rect aligned = doc::lattice_aligned_rect(sprite->lattice(), mask->bounds());
+  const int dx = mask->bounds().x - aligned.x;
+  const int dy = mask->bounds().y - aligned.y;
 
   std::unique_ptr<Sprite> dstSprite(
     Sprite::createBasicSprite(image->pixelFormat(),
                               image->width() + dx,
-                              image->height(),
+                              image->height() + dy,
                               palette->size()));
   dstSprite->setCellShape(sprite->cellShape());
+  dstSprite->setLatticeOrientation(sprite->latticeOrientation());
 
   palette->copyColorsTo(*dstSprite->palette(frame_t(0)));
 
@@ -88,7 +87,7 @@ void NewSpriteFromSelectionCommand::onExecute(Context* context)
   if (site.layer()->isBackground())
     dstLayer->configureAsBackground(); // Configure layer name as background
   dstLayer->setFlags(site.layer()->flags()); // Copy all flags
-  copy_image(dstLayer->cel(frame_t(0))->image(), image.get(), dx, 0);
+  copy_image(dstLayer->cel(frame_t(0))->image(), image.get(), dx, dy);
 
   std::unique_ptr<Document> dstDoc(new Document(dstSprite.release()));
   char buf[1024];

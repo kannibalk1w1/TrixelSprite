@@ -177,10 +177,119 @@ std::vector<gfx::Point> lineCells(const gfx::Point& a, const gfx::Point& b)
 
 } // namespace hex
 
-std::vector<gfx::Point> cell_outline(CellShape shape, const gfx::Point& cell)
+gfx::PointF lattice_vertex_to_world(const Lattice& lattice, const gfx::Point& v)
+{
+  if (lattice.isVertical())
+    return swap_xy(trixel::vertexToWorld(swap_xy(v)));
+  return trixel::vertexToWorld(v);
+}
+
+gfx::Point lattice_cell_at(const Lattice& lattice, const gfx::PointF& world)
+{
+  if (lattice.isVertical())
+    return swap_xy(lattice_cell_at(lattice.horizontal(), swap_xy(world)));
+  switch (lattice.shape) {
+    case CellShape::Triangle: return trixel::cellAt(world);
+    case CellShape::Hexagon: return hex::cellAt(world);
+    default: return gfx::Point(int(std::floor(world.x)), int(std::floor(world.y)));
+  }
+}
+
+gfx::PointF lattice_cell_center(const Lattice& lattice, const gfx::Point& cell)
+{
+  if (lattice.isVertical())
+    return swap_xy(lattice_cell_center(lattice.horizontal(), swap_xy(cell)));
+  switch (lattice.shape) {
+    case CellShape::Triangle: return trixel::cellCentroid(cell);
+    case CellShape::Hexagon: return hex::cellCenter(cell);
+    default: return gfx::PointF(cell.x + 0.5, cell.y + 0.5);
+  }
+}
+
+gfx::SizeF lattice_canvas_size(const Lattice& lattice, int w, int h)
+{
+  if (lattice.isVertical())
+    return swap_xy(lattice_canvas_size(lattice.horizontal(), h, w));
+  switch (lattice.shape) {
+    case CellShape::Triangle: return trixel::canvasSize(w, h);
+    case CellShape::Hexagon: return hex::canvasSize(w, h);
+    default: return gfx::SizeF(w, h);
+  }
+}
+
+gfx::Rect lattice_cells_touching_rect(const Lattice& lattice, const gfx::RectF& world)
+{
+  if (lattice.isVertical())
+    return swap_xy(lattice_cells_touching_rect(lattice.horizontal(), swap_xy(world)));
+  switch (lattice.shape) {
+    case CellShape::Triangle: return trixel::cellsTouchingRect(world);
+    case CellShape::Hexagon: return hex::cellsTouchingRect(world);
+    default: {
+      const int x1 = int(std::floor(world.x)), y1 = int(std::floor(world.y));
+      const int x2 = int(std::ceil(world.x2())), y2 = int(std::ceil(world.y2()));
+      return gfx::Rect(x1, y1, x2 - x1, y2 - y1);
+    }
+  }
+}
+
+int lattice_neighbours(const Lattice& lattice, const gfx::Point& cell, gfx::Point out[6])
+{
+  if (lattice.isVertical()) {
+    const int n = lattice_neighbours(lattice.horizontal(), swap_xy(cell), out);
+    for (int k=0; k<n; ++k)
+      out[k] = swap_xy(out[k]);
+    return n;
+  }
+  switch (lattice.shape) {
+    case CellShape::Triangle: trixel::cellNeighbours(cell, out); return 3;
+    case CellShape::Hexagon: hex::cellNeighbours(cell, out); return 6;
+    default:
+      out[0] = gfx::Point(cell.x-1, cell.y); out[1] = gfx::Point(cell.x+1, cell.y);
+      out[2] = gfx::Point(cell.x, cell.y-1); out[3] = gfx::Point(cell.x, cell.y+1);
+      return 4;
+  }
+}
+
+std::vector<gfx::Point> lattice_line_cells(const Lattice& lattice,
+                                           const gfx::Point& a, const gfx::Point& b)
 {
   std::vector<gfx::Point> out;
-  switch (shape) {
+  if (lattice.isVertical()) {
+    out = lattice_line_cells(lattice.horizontal(), swap_xy(a), swap_xy(b));
+    for (auto& p : out)
+      p = swap_xy(p);
+    return out;
+  }
+  switch (lattice.shape) {
+    case CellShape::Triangle: return trixel::lineCells(a, b);
+    case CellShape::Hexagon: return hex::lineCells(a, b);
+    default:
+      out.push_back(a);
+      if (b != a)
+        out.push_back(b);
+      return out;
+  }
+}
+
+gfx::Point lattice_hex_of_trixel(const Lattice& lattice, const gfx::Point& t)
+{
+  if (lattice.isVertical())
+    return swap_xy(hex::hexOfTrixel(swap_xy(t)));
+  return hex::hexOfTrixel(t);
+}
+
+std::vector<gfx::Point> cell_outline(const Lattice& lattice, const gfx::Point& cell)
+{
+  std::vector<gfx::Point> out;
+  if (lattice.isVertical()) {
+    // The swap is a mirror, so reverse the order to stay clockwise.
+    out = cell_outline(lattice.horizontal(), swap_xy(cell));
+    std::reverse(out.begin(), out.end());
+    for (auto& v : out)
+      v = swap_xy(v);
+    return out;
+  }
+  switch (lattice.shape) {
     case CellShape::Triangle: {
       gfx::Point v[3];
       trixel::cellVertices(cell, v);
@@ -199,12 +308,20 @@ std::vector<gfx::Point> cell_outline(CellShape shape, const gfx::Point& cell)
   return out;
 }
 
-std::vector<LatticeEdge> region_outline(CellShape shape, const gfx::Rect& bounds,
+std::vector<LatticeEdge> region_outline(const Lattice& lattice, const gfx::Rect& bounds,
                                         const std::function<bool(int, int)>& selected)
 {
   std::vector<LatticeEdge> edges;
-  if (shape == CellShape::Square)
+  if (lattice.isSquare())
     return edges;
+
+  if (lattice.isVertical()) {
+    edges = region_outline(lattice.horizontal(), swap_xy(bounds),
+                           [&selected](int x, int y) { return selected(y, x); });
+    for (auto& e : edges)
+      e = LatticeEdge(swap_xy(e.second), swap_xy(e.first));
+    return edges;
+  }
 
   auto isSelected = [&](const gfx::Point& c) {
     return bounds.contains(c) && selected(c.x, c.y);
@@ -215,19 +332,17 @@ std::vector<LatticeEdge> region_outline(CellShape shape, const gfx::Rect& bounds
       const gfx::Point cell(x, y);
       if (!selected(x, y))
         continue;
-      const std::vector<gfx::Point> v = cell_outline(shape, cell);
+      const std::vector<gfx::Point> v = cell_outline(lattice, cell);
 
       // The neighbours, found by their shared edge.
       gfx::Point n[6];
-      const int count = (shape == CellShape::Triangle ? 3: 6);
-      if (shape == CellShape::Triangle) trixel::cellNeighbours(cell, n);
-      else hex::cellNeighbours(cell, n);
+      const int count = lattice_neighbours(lattice, cell, n);
 
       for (size_t k=0; k<v.size(); ++k) {
         const gfx::Point a = v[k], b = v[(k+1) % v.size()];
         bool inside = false;
         for (int m=0; m<count && !inside; ++m) {
-          const std::vector<gfx::Point> nv = cell_outline(shape, n[m]);
+          const std::vector<gfx::Point> nv = cell_outline(lattice, n[m]);
           const bool hasA = std::find(nv.begin(), nv.end(), a) != nv.end();
           const bool hasB = std::find(nv.begin(), nv.end(), b) != nv.end();
           if (hasA && hasB)
@@ -240,25 +355,31 @@ std::vector<LatticeEdge> region_outline(CellShape shape, const gfx::Rect& bounds
   return edges;
 }
 
-bool is_lattice_translation(CellShape shape, const gfx::Point& d)
+bool is_lattice_translation(const Lattice& lattice, const gfx::Point& d)
 {
-  switch (shape) {
+  if (lattice.isVertical())
+    return is_lattice_translation(lattice.horizontal(), swap_xy(d));
+  switch (lattice.shape) {
     case CellShape::Triangle: return ((d.x + d.y) & 1) == 0;
     case CellShape::Hexagon: return (d.x & 1) == 0;
     default: return true;
   }
 }
 
-gfx::Point lattice_translation(CellShape shape, const gfx::Point& d)
+gfx::Point lattice_translation(const Lattice& lattice, const gfx::Point& d)
 {
-  if (is_lattice_translation(shape, d))
+  if (lattice.isVertical())
+    return swap_xy(lattice_translation(lattice.horizontal(), swap_xy(d)));
+  if (is_lattice_translation(lattice, d))
     return d;
   return gfx::Point(d.x > 0 ? d.x - 1: d.x < 0 ? d.x + 1: 1, d.y);
 }
 
-gfx::Rect lattice_aligned_rect(CellShape shape, const gfx::Rect& rect)
+gfx::Rect lattice_aligned_rect(const Lattice& lattice, const gfx::Rect& rect)
 {
-  if (is_lattice_translation(shape, rect.origin()))
+  if (lattice.isVertical())
+    return swap_xy(lattice_aligned_rect(lattice.horizontal(), swap_xy(rect)));
+  if (is_lattice_translation(lattice, rect.origin()))
     return rect;
   return gfx::Rect(rect.x - 1, rect.y, rect.w + 1, rect.h);
 }

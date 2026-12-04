@@ -286,7 +286,7 @@ void PixelsMovement::moveImage(const gfx::Point& pos, MoveModifier moveModifier)
         // Move only by lattice translations (no flipped triangles).
         gfx::Point d(int(std::round(bounds.x - m_initialData.bounds().x)),
                      int(std::round(bounds.y - m_initialData.bounds().y)));
-        d = doc::lattice_translation(m_sprite->cellShape(), d);
+        d = doc::lattice_translation(m_sprite->lattice(), d);
         bounds = m_initialData.bounds();
         bounds.offset(d.x, d.y);
       }

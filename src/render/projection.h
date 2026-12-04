@@ -23,28 +23,38 @@ namespace render {
   //   sqrt(3) half-edges tall (doc/trixel_geometry.h).
   // Hexagon cells: a column is 3 half-edges wide, a row is 2*sqrt(3)
   //   tall; odd columns are half a row lower (doc/hex_geometry.h).
+  // Vertical lattices: the same with X and Y swapped.
   //
   // applyX/applyY and apply() give cell bounding boxes, which is enough
   // for scrolling and UI boxes. Use cellAt() for the exact cell under a
   // canvas pixel.
   class Projection {
   public:
-    Projection() : m_zoom(1, 1), m_shape(doc::CellShape::Square) { }
-    Projection(const Zoom& zoom, doc::CellShape shape)
-      : m_zoom(zoom), m_shape(shape) { }
+    Projection() : m_zoom(1, 1) { }
+    Projection(const Zoom& zoom, const doc::Lattice& lattice)
+      : m_zoom(zoom), m_lattice(lattice) { }
 
     const Zoom& zoom() const { return m_zoom; }
     void setZoom(const Zoom& zoom) { m_zoom = zoom; }
-    doc::CellShape cellShape() const { return m_shape; }
-    void setCellShape(doc::CellShape shape) { m_shape = shape; }
-    bool isSquare() const { return m_shape == doc::CellShape::Square; }
-    bool isTrixel() const { return m_shape == doc::CellShape::Triangle; }
-    bool isHexel() const { return m_shape == doc::CellShape::Hexagon; }
+    const doc::Lattice& lattice() const { return m_lattice; }
+    doc::CellShape cellShape() const { return m_lattice.shape; }
+    bool isSquare() const { return m_lattice.isSquare(); }
+    bool isTrixel() const { return m_lattice.isTrixel(); }
+    bool isHexel() const { return m_lattice.isHexel(); }
+    bool isVertical() const { return m_lattice.isVertical(); }
+
+    // The same projection for the horizontal lattice. A vertical result
+    // is the horizontal result with X and Y swapped.
+    Projection horizontal() const { return Projection(m_zoom, m_lattice.horizontal()); }
 
     // Canvas pixels per cell column / row.
-    double scaleX() const { return m_zoom.scale() * (isHexel() ? 3.0: 1.0); }
+    double scaleX() const {
+      if (isVertical()) return horizontal().scaleY();
+      return m_zoom.scale() * (isHexel() ? 3.0: 1.0);
+    }
     double scaleY() const {
-      switch (m_shape) {
+      if (isVertical()) return horizontal().scaleX();
+      switch (cellShape()) {
         case doc::CellShape::Triangle: return m_zoom.scale() * doc::trixel::kRowHeight;
         case doc::CellShape::Hexagon: return m_zoom.scale() * 2.0 * doc::trixel::kRowHeight;
         default: return m_zoom.scale();
@@ -75,8 +85,10 @@ namespace render {
 
     // Size in canvas pixels of a sprite with w x h cells.
     gfx::Size canvasSize(int w, int h) const {
+      if (isVertical())
+        return doc::swap_xy(horizontal().canvasSize(h, w));
       const double s = m_zoom.scale();
-      switch (m_shape) {
+      switch (cellShape()) {
         case doc::CellShape::Triangle:
           return gfx::Size(applyX(w+1), applyY(h));
         case doc::CellShape::Hexagon: {
@@ -90,8 +102,10 @@ namespace render {
 
     // Canvas pixel rectangle that contains every cell of a cell rectangle.
     gfx::Rect cellsToCanvas(const gfx::Rect& cells) const {
+      if (isVertical())
+        return doc::swap_xy(horizontal().cellsToCanvas(doc::swap_xy(cells)));
       const double s = m_zoom.scale();
-      switch (m_shape) {
+      switch (cellShape()) {
         case doc::CellShape::Triangle: {
           int x = applyX(cells.x), y = applyY(cells.y);
           return gfx::Rect(x, y, applyX(cells.x2()+1) - x, applyY(cells.y2()) - y);
@@ -111,17 +125,14 @@ namespace render {
 
     // Cells that may be visible in a canvas pixel rectangle.
     gfx::Rect canvasToCells(const gfx::Rect& canvas) const {
+      if (isSquare()) {
+        gfx::Rect r = m_zoom.remove(canvas);
+        r.enlarge(1);
+        return r;
+      }
       const double s = m_zoom.scale();
       const gfx::RectF w(canvas.x / s, canvas.y / s, canvas.w / s, canvas.h / s);
-      switch (m_shape) {
-        case doc::CellShape::Triangle: return doc::trixel::cellsTouchingRect(w);
-        case doc::CellShape::Hexagon: return doc::hex::cellsTouchingRect(w);
-        default: {
-          gfx::Rect r = m_zoom.remove(canvas);
-          r.enlarge(1);
-          return r;
-        }
-      }
+      return doc::lattice_cells_touching_rect(m_lattice, w);
     }
 
     // World position (in half-edge units) of the centre of a canvas pixel.
@@ -130,22 +141,24 @@ namespace render {
                          (py + 0.5) / m_zoom.scale());
     }
 
+    // Canvas pixel of a lattice vertex (rounded down).
+    gfx::Point vertexToCanvas(const gfx::Point& v) const {
+      const gfx::PointF w = doc::lattice_vertex_to_world(m_lattice, v);
+      return gfx::Point(int(std::floor(w.x * m_zoom.scale())),
+                        int(std::floor(w.y * m_zoom.scale())));
+    }
+
     // Cell under the centre of a canvas pixel. Editor hit tests and the
     // rasterizer both use this, so they always agree.
     gfx::Point cellAt(int px, int py) const {
-      switch (m_shape) {
-        case doc::CellShape::Triangle:
-          return doc::trixel::cellAt(pixelCenterToWorld(px, py));
-        case doc::CellShape::Hexagon:
-          return doc::hex::cellAt(pixelCenterToWorld(px, py));
-        default:
-          return gfx::Point(m_zoom.remove(px), m_zoom.remove(py));
-      }
+      if (isSquare())
+        return gfx::Point(m_zoom.remove(px), m_zoom.remove(py));
+      return doc::lattice_cell_at(m_lattice, pixelCenterToWorld(px, py));
     }
 
   private:
     Zoom m_zoom;
-    doc::CellShape m_shape;
+    doc::Lattice m_lattice;
   };
 
 } // namespace render

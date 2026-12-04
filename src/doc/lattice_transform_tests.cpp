@@ -109,6 +109,32 @@ TEST(LatticeTransform, HexelCellsMapToTheRotatedHexagon)
   EXPECT_FALSE(is_valid_transform(CellShape::Triangle, bad));
 }
 
+TEST(LatticeTransform, VerticalLatticeUsesScreenDirections)
+{
+  // Rotations stay clockwise and mirrors stay left-right on screen.
+  for (CellShape shape : { CellShape::Triangle, CellShape::Hexagon }) {
+    const Lattice lattice(shape, LatticeOrientation::Vertical);
+    const Point center = (shape == CellShape::Hexagon ? swap_xy(hex::centerVertex(Point(1, 2))):
+                                                        Point(2, 3));
+    for (auto t : allTransforms(center)) {
+      ASSERT_TRUE(is_valid_transform(lattice, t));
+      const PointF c = lattice_vertex_to_world(lattice, t.center);
+      for (int y=-4; y<=4; ++y)
+        for (int x=-4; x<=4; ++x) {
+          const PointF p = lattice_cell_center(lattice, Point(x, y));
+          double dx = p.x - c.x, dy = p.y - c.y;
+          if (t.mirror) dx = -dx;
+          const double a = t.rotation * M_PI / 3.0;
+          const PointF expected(c.x + dx*std::cos(a) - dy*std::sin(a),
+                                c.y + dx*std::sin(a) + dy*std::cos(a));
+          const PointF actual = lattice_cell_center(lattice, transform_cell(lattice, t, Point(x, y)));
+          ASSERT_NEAR(expected.x, actual.x, 1e-9);
+          ASSERT_NEAR(expected.y, actual.y, 1e-9);
+        }
+    }
+  }
+}
+
 TEST(LatticeTransform, RepeatedTransformsAreExact)
 {
   LatticeTransform r60; r60.rotation = 1; r60.center = Point(5, 2);

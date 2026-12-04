@@ -109,8 +109,22 @@ gfx::Point transform_vertex(const LatticeTransform& t, const gfx::Point& v)
   return gfx::Point(t.center.x + 2*m + n, t.center.y + n);
 }
 
-bool is_valid_transform(CellShape shape, const LatticeTransform& t)
+LatticeTransform to_horizontal(const Lattice& lattice, const LatticeTransform& t)
 {
+  if (!lattice.isVertical())
+    return t;
+  // Swap * R^r M^m * swap = R^-r (R^3 M)^m.
+  LatticeTransform r;
+  r.mirror = t.mirror;
+  r.rotation = (((t.mirror ? 3: 0) - t.rotation) % 6 + 6) % 6;
+  r.center = swap_xy(t.center);
+  return r;
+}
+
+bool is_valid_transform(const Lattice& lattice, const LatticeTransform& screenT)
+{
+  const CellShape shape = lattice.shape;
+  const LatticeTransform t = to_horizontal(lattice, screenT);
   if (((t.center.x + t.center.y) & 1) == 0)
     return false;                      // not a lattice vertex
   if (shape == CellShape::Hexagon) {
@@ -124,7 +138,7 @@ bool is_valid_transform(CellShape shape, const LatticeTransform& t)
   return shape == CellShape::Triangle;
 }
 
-gfx::Point transform_cell(CellShape shape, const LatticeTransform& t, const gfx::Point& cell)
+static gfx::Point transform_horizontal_cell(CellShape shape, const LatticeTransform& t, const gfx::Point& cell)
 {
   if (shape == CellShape::Hexagon) {
     // The centre vertex moves to another centre vertex.
@@ -145,8 +159,22 @@ gfx::Point transform_cell(CellShape shape, const LatticeTransform& t, const gfx:
   return gfx::Point(x, y);
 }
 
-gfx::Point canvas_center(CellShape shape, int w, int h, CanvasCenterFor use)
+gfx::Point transform_cell(const Lattice& lattice, const LatticeTransform& t, const gfx::Point& cell)
 {
+  if (lattice.isVertical())
+    return swap_xy(transform_horizontal_cell(lattice.shape, to_horizontal(lattice, t), swap_xy(cell)));
+  return transform_horizontal_cell(lattice.shape, t, cell);
+}
+
+gfx::Point canvas_center(const Lattice& lattice, int w, int h, CanvasCenterFor use)
+{
+  if (lattice.isVertical()) {
+    // Swap the canvas, and a left-right mirror with a top-bottom mirror.
+    if (use == CanvasCenterFor::MirrorLeftRight) use = CanvasCenterFor::MirrorTopBottom;
+    else if (use == CanvasCenterFor::MirrorTopBottom) use = CanvasCenterFor::MirrorLeftRight;
+    return swap_xy(canvas_center(lattice.horizontal(), h, w, use));
+  }
+  const CellShape shape = lattice.shape;
   if (shape == CellShape::Hexagon) {
     // Hexel centres: choose the middle column and row.
     const int q = (w - 1) / 2;
@@ -174,14 +202,14 @@ gfx::Point canvas_center(CellShape shape, int w, int h, CanvasCenterFor use)
 }
 
 ImageRef transform_cells_image(const Image* src, const gfx::Point& srcOrigin,
-                               CellShape shape, const LatticeTransform& t,
+                               const Lattice& lattice, const LatticeTransform& t,
                                color_t background, gfx::Point& newOrigin)
 {
   // Bounding box of the moved cells.
   int x1 = INT_MAX, y1 = INT_MAX, x2 = INT_MIN, y2 = INT_MIN;
   for (int y=0; y<src->height(); ++y)
     for (int x=0; x<src->width(); ++x) {
-      gfx::Point c = transform_cell(shape, t, gfx::Point(x, y) + srcOrigin);
+      gfx::Point c = transform_cell(lattice, t, gfx::Point(x, y) + srcOrigin);
       x1 = std::min(x1, c.x); y1 = std::min(y1, c.y);
       x2 = std::max(x2, c.x); y2 = std::max(y2, c.y);
     }
@@ -192,7 +220,7 @@ ImageRef transform_cells_image(const Image* src, const gfx::Point& srcOrigin,
   clear_image(out.get(), background);
   for (int y=0; y<src->height(); ++y)
     for (int x=0; x<src->width(); ++x) {
-      gfx::Point c = transform_cell(shape, t, gfx::Point(x, y) + srcOrigin) - newOrigin;
+      gfx::Point c = transform_cell(lattice, t, gfx::Point(x, y) + srcOrigin) - newOrigin;
       put_pixel(out.get(), c.x, c.y, get_pixel(src, x, y));
     }
   return out;

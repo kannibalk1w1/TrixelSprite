@@ -122,6 +122,8 @@ private:
     // Cell shape (TriSprite)
     write32(s, CELL_SHAPE_MARKER);
     write8(s, static_cast<int>(spr->cellShape()));
+    write32(s, LATTICE_ORIENTATION_MARKER);
+    write8(s, static_cast<int>(spr->latticeOrientation()));
   }
 
   void writeLayerStructure(std::ofstream& s, Layer* lay) {

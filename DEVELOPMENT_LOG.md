@@ -3,6 +3,52 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-04 — Vertical lattices (user request)
+
+Request: a canvas whose left and right edges are straight instead of
+zigzag. Design agreed before coding: an orientation per sprite, saved in
+the file; cells stay in screen order.
+
+- `doc::Lattice` = cell shape + `LatticeOrientation`. A vertical lattice is
+  the horizontal one with X and Y swapped (TRIXEL_GEOMETRY.md §9), so all
+  existing, tested rules are reused through `swap_xy`:
+  - new `lattice_*` helpers in `hex_geometry.*` (vertex to world, cell at,
+    centre, canvas size, cells in a rect, neighbours, lines);
+  - `cell_outline`, `region_outline`, translations, aligned rects, brushes,
+    flood fill and transforms take a `Lattice`. Transforms keep their screen
+    meaning (`to_horizontal`: `swap · R^r M^m · swap = R^−r (R^3 M)^m`).
+  - `render::Projection` holds a `Lattice`; vertical results are the
+    swapped horizontal results. New `vertexToCanvas()` replaces four copies
+    of the vertex-to-screen formula in the editor.
+  - Rasteriser: draws the horizontal lattice into a swapped buffer, then
+    swaps it back in 32×32 tiles.
+- File format: lattice names `columns-v1` and `hex-pointy-v1`. Horizontal
+  files are byte-identical to before. Older readers reject the new names.
+  Crash backups store the orientation after the shape (`TROR` marker).
+- Cell JSON, SVG, glTF/OBJ and sprite-sheet exports; the reference decoder
+  (`trixel.js`) and the Godot addon (optional `vertical` argument, so
+  existing scripts keep working).
+- *New Sprite* has an *Orientation* row (disabled for pixel sprites); the
+  `NewFile` command takes `orientation=horizontal|vertical`.
+- Verified:
+  - all existing goldens unchanged; new fixtures `columns_iso_cubes` and
+    `hexels_pointy` (the swapped `iso_cubes` and `hexels` cells);
+  - new tests: outlines clockwise, centre → cell, neighbours share one
+    edge, straight left/right canvas edges, translations, screen-direction
+    transforms, rasteriser = per-pixel lookup for vertical lattices, and
+    the vertical fixture renders are the exact transposes of the horizontal
+    ones at scales 1, 3, 8 and 13;
+  - `verify.cjs`: 2369/2369 checks on 14 fixtures; Godot addon: 220/220
+    (raster pixel-identical to the C++ PNGs);
+  - ctest: 39 pass, the same 11 upstream binaries do not build;
+  - Xvfb: opened the vertical fixture, pencil and line strokes, created a
+    10×8 vertical hexel sprite in the dialog, flood fill, grid, saved
+    (`columns-v1` in the manifest) and exported the saved file.
+    Screenshots: `docs/trisprite/vertical-trixels.png`,
+    `docs/trisprite/vertical-hexels.png`.
+- Timing (1920×1080, 300×300 cells): horizontal 1.5 ms (4×) / 0.9 ms (16×),
+  vertical 3.4 ms / 2.4 ms.
+
 ## 2026-12-03 — M5.2: Godot 4 importer
 
 - `godot/addons/trisprite/` (GDScript, Godot 4.2+ API, tested with 4.7.1):

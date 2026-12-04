@@ -3,7 +3,7 @@
 TriSprite is a fork of [LibreSprite](https://github.com/LibreSprite/LibreSprite)
 that adds **native triangular pixel (trixel) and hexagon (hexel) editing**. A
 trixel sprite stores one colour per equilateral triangle; a hexel sprite
-stores one colour per flat-top hexagon (exactly 6 trixels). Cells are
+stores one colour per hexagon (exactly 6 trixels). Cells are
 addressed by integer coordinates and are never baked into a square-pixel
 bitmap.
 Conventional pixel sprites keep working as in LibreSprite.
@@ -11,7 +11,10 @@ Conventional pixel sprites keep working as in LibreSprite.
 ![Trixel canvas with grid](docs/trisprite/m1-trixel-canvas.png)
 
 **Status: early development (milestones M0–M4 done, M5 in progress).** You can:
-- create pixel, trixel or hexel sprites (*File › New › Sprite Type*);
+- create pixel, trixel or hexel sprites (*File › New › Sprite Type*), with a
+  horizontal or vertical lattice (*Orientation*: vertical trixels point
+  left/right and have straight left and right canvas edges; vertical
+  hexels are pointy-top);
 - draw with edge-connected strokes, lattice brushes, flood fill, selections,
   symmetry (mirror, 3× and 6× rotation), and flip/rotate by 60° steps;
 - save and reopen losslessly as `.trixel`;

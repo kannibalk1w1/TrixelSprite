@@ -22,6 +22,7 @@
 #include "trisprite/common.h"
 #include "trisprite/json_writer.h"
 
+#include <algorithm>
 #include <map>
 #include <stdexcept>
 #include <vector>
@@ -46,18 +47,35 @@ void writePairs(JsonWriter& w, const std::vector<std::pair<int,int>>& pts)
 
 void writeGeometry(JsonWriter& w, const Sprite* sprite)
 {
-  const CellShape shape = sprite->cellShape();
+  const Lattice lattice = sprite->lattice();
+  const CellShape shape = lattice.shape;
   const char* shapeName = cell_shape_name(shape);
   if (!shapeName)
     throw std::runtime_error("Unsupported cell shape");
 
+  // Vertical lattice: the horizontal templates with X and Y swapped.
+  // Outlines are also reversed, so they stay clockwise on screen.
+  const bool vertical = lattice.isVertical();
+  using Pairs = std::vector<std::pair<int,int>>;
+  auto sw = [vertical](Pairs p, bool outline = false) {
+    if (vertical) {
+      for (auto& q : p)
+        std::swap(q.first, q.second);
+      if (outline)
+        std::reverse(p.begin(), p.end());
+    }
+    return p;
+  };
+  const char* vertexToWorld = (vertical ? "[i * rowHeight, j]": "[i, j * rowHeight]");
+
   w.key("geometry").beginObject();
   w.field("cellShape", shapeName);
-  w.field("lattice", lattice_name(shape));
+  w.field("lattice", lattice_name(lattice));
 
   if (shape == CellShape::Triangle) {
-    w.field("orientationRule", "up when (x + y) is even");
-    w.field("vertexToWorld", "[i, j * rowHeight]");
+    w.field("orientationRule", vertical ? "left when (x + y) is even":
+                                          "up when (x + y) is even");
+    w.field("vertexToWorld", vertexToWorld);
     w.field("edgeLength", 2);
     w.field("rowHeight", trixel::kRowHeight);
 
@@ -65,21 +83,21 @@ void writeGeometry(JsonWriter& w, const Sprite* sprite)
     trixel::cellVertices(gfx::Point(0, 0), up);
     trixel::cellVertices(gfx::Point(1, 0), down);
     w.key("vertices").beginObject();
-    w.key("up");
-    writePairs(w, { {up[0].x, up[0].y}, {up[1].x, up[1].y}, {up[2].x, up[2].y} });
-    w.key("down");
+    w.key(vertical ? "left": "up");
+    writePairs(w, sw({ {up[0].x, up[0].y}, {up[1].x, up[1].y}, {up[2].x, up[2].y} }, true));
+    w.key(vertical ? "right": "down");
     // Offsets relative to the cell (x, y): subtract the (1, 0) origin.
-    writePairs(w, { {down[0].x-1, down[0].y}, {down[1].x-1, down[1].y}, {down[2].x-1, down[2].y} });
+    writePairs(w, sw({ {down[0].x-1, down[0].y}, {down[1].x-1, down[1].y}, {down[2].x-1, down[2].y} }, true));
     w.endObject();
 
     w.key("neighbors").beginObject();
-    w.key("up");
-    writePairs(w, { {-1, 0}, {1, 0}, {0, 1} });
-    w.key("down");
-    writePairs(w, { {-1, 0}, {1, 0}, {0, -1} });
+    w.key(vertical ? "left": "up");
+    writePairs(w, sw({ {-1, 0}, {1, 0}, {0, 1} }));
+    w.key(vertical ? "right": "down");
+    writePairs(w, sw({ {-1, 0}, {1, 0}, {0, -1} }));
     w.endObject();
 
-    gfx::SizeF sz = trixel::canvasSize(sprite->width(), sprite->height());
+    gfx::SizeF sz = lattice_canvas_size(lattice, sprite->width(), sprite->height());
     w.key("bounds").beginObject(true);
     w.field("x", 0); w.field("y", 0);
     w.field("width", sz.w); w.field("height", sz.h);
@@ -90,8 +108,9 @@ void writeGeometry(JsonWriter& w, const Sprite* sprite)
     w.endObject();
   }
   else if (shape == CellShape::Hexagon) {
-    w.field("centerRule", "center vertex of (x, y) = (3x + 2, 2y + (x & 1) + 1)");
-    w.field("vertexToWorld", "[i, j * rowHeight]");
+    w.field("centerRule", vertical ? "center vertex of (x, y) = (2x + (y & 1) + 1, 3y + 2)":
+                                     "center vertex of (x, y) = (3x + 2, 2y + (x & 1) + 1)");
+    w.field("vertexToWorld", vertexToWorld);
     w.field("edgeLength", 2);
     w.field("rowHeight", trixel::kRowHeight);
 
@@ -100,35 +119,38 @@ void writeGeometry(JsonWriter& w, const Sprite* sprite)
     const gfx::Point c = hex::centerVertex(gfx::Point(0, 0));
     hex::cellVertices(gfx::Point(0, 0), v);
     hex::trixelsOfHex(gfx::Point(0, 0), t);
-    std::vector<std::pair<int,int>> vs, ts;
+    Pairs vs, ts;
     for (int k=0; k<6; ++k) {
       vs.push_back({ v[k].x - c.x, v[k].y - c.y });
       ts.push_back({ t[k].x - c.x, t[k].y - c.y });
     }
     w.key("vertices").beginObject();
     w.key("hexagon");
-    writePairs(w, vs);
+    writePairs(w, sw(vs, true));
     w.endObject();
     // The 6 trixels of each hexel (cell = centre + offset), for
     // converting hexel art to trixel art.
     w.key("trixels").beginObject();
     w.key("hexagon");
-    writePairs(w, ts);
+    writePairs(w, sw(ts));
     w.endObject();
 
     w.key("neighbors").beginObject();
     for (int parity=0; parity<2; ++parity) {
       gfx::Point n[6];
       hex::cellNeighbours(gfx::Point(parity, 0), n);
-      std::vector<std::pair<int,int>> ns;
+      Pairs ns;
       for (auto& p : n)
         ns.push_back({ p.x - parity, p.y });
-      w.key(parity ? "oddColumn": "evenColumn");
-      writePairs(w, ns);
+      if (vertical)
+        w.key(parity ? "oddRow": "evenRow");
+      else
+        w.key(parity ? "oddColumn": "evenColumn");
+      writePairs(w, sw(ns));
     }
     w.endObject();
 
-    gfx::SizeF sz = hex::canvasSize(sprite->width(), sprite->height());
+    gfx::SizeF sz = lattice_canvas_size(lattice, sprite->width(), sprite->height());
     w.key("bounds").beginObject(true);
     w.field("x", 0); w.field("y", 0);
     w.field("width", sz.w); w.field("height", sz.h);

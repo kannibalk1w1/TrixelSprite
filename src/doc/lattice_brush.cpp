@@ -17,10 +17,17 @@
 
 namespace doc {
 
-std::vector<gfx::Point> lattice_brush_cells(CellShape shape, LatticeBrushShape kind,
+std::vector<gfx::Point> lattice_brush_cells(const Lattice& lattice, LatticeBrushShape kind,
                                             int size, const gfx::Point& center)
 {
   std::vector<gfx::Point> cells;
+  if (lattice.isVertical()) {
+    cells = lattice_brush_cells(lattice.horizontal(), kind, size, swap_xy(center));
+    for (auto& c : cells)
+      c = swap_xy(c);
+    return cells;
+  }
+  const CellShape shape = lattice.shape;
   if (size <= 1) {
     cells.push_back(center);
     return cells;

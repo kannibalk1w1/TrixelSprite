@@ -138,7 +138,9 @@ TEST(TrixelRaster, RunFillMatchesPerPixelLookup)
   // Any shape, zoom (also fractional) and canvas offset gives the same
   // result as asking proj.cellAt() for every pixel.
   std::mt19937 rng(23);
-  for (CellShape shape : { CellShape::Triangle, CellShape::Hexagon }) {
+  const auto V = LatticeOrientation::Vertical;
+  for (Lattice shape : { Lattice(CellShape::Triangle), Lattice(CellShape::Hexagon),
+                         Lattice(CellShape::Triangle, V), Lattice(CellShape::Hexagon, V) }) {
     const int W = 9, H = 7;
     std::unique_ptr<Image> cells(Image::create(IMAGE_RGB, W, H));
     for (int y=0; y<H; ++y)
@@ -157,7 +159,8 @@ TEST(TrixelRaster, RunFillMatchesPerPixelLookup)
             gfx::Point c = proj.cellAt(origin.x + x, origin.y + y);
             color_t expected = (gfx::Rect(0, 0, W, H).contains(c) ? cellColor(c.x, c.y): kOutside);
             ASSERT_EQ(expected, get_pixel(dst.get(), x, y))
-              << "shape " << int(shape) << " zoom " << zoom.scale() << " pixel " << x << "," << y;
+              << "shape " << int(shape.shape) << " vertical " << shape.isVertical()
+              << " zoom " << zoom.scale() << " pixel " << x << "," << y;
           }
       }
     }

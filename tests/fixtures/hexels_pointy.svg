@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="249.415316" height="352" viewBox="0 0 15.588457 22">
+<!-- TriSprite hexagon vertical sprite 4x7, frame 0 -->
+<g fill-rule="evenodd">
+<path fill="#464678" stroke="#464678" stroke-width="0.05" stroke-linejoin="round" d="M12.124356 4 L12.124356 6 L13.856406 7 L15.588457 6 L15.588457 4 L13.856406 3Z"/>
+<path fill="#824678" stroke="#824678" stroke-width="0.05" stroke-linejoin="round" d="M12.124356 10 L12.124356 12 L13.856406 13 L15.588457 12 L15.588457 10 L13.856406 9Z"/>
+<path fill="#be4678" stroke="#be4678" stroke-width="0.05" stroke-linejoin="round" d="M12.124356 16 L12.124356 18 L13.856406 19 L15.588457 18 L15.588457 16 L13.856406 15Z"/>
+<path fill="#287878" stroke="#287878" stroke-width="0.05" stroke-linejoin="round" d="M6.928203 1 L6.928203 3 L8.660254 4 L10.392305 3 L10.392305 1 L8.660254 0Z"/>
+<path fill="#a07878" stroke="#a07878" stroke-width="0.05" stroke-linejoin="round" d="M6.928203 13 L6.928203 15 L8.660254 16 L10.392305 15 L10.392305 13 L8.660254 12Z"/>
+<path fill="#dc7878" stroke="#dc7878" stroke-width="0.05" stroke-linejoin="round" d="M6.928203 19 L6.928203 21 L8.660254 22 L10.392305 21 L10.392305 19 L8.660254 18Z"/>
+<path fill="#beaa78" stroke="#beaa78" stroke-width="0.05" stroke-linejoin="round" d="M5.196152 16 L5.196152 18 L6.928203 19 L8.660254 18 L8.660254 16 L6.928203 15Z"/>
+<path fill="#28dc78" stroke="#28dc78" stroke-width="0.05" stroke-linejoin="round" d="M0 1 L0 3 L1.732051 4 L3.464102 3 L3.464102 1 L1.732051 0Z"/>
+<path fill="#64dc78" stroke="#64dc78" stroke-width="0.05" stroke-linejoin="round" d="M0 7 L0 9 L1.732051 10 L3.464102 9 L3.464102 7 L1.732051 6Z"/>
+<path fill="#a0dc78" stroke="#a0dc78" stroke-width="0.05" stroke-linejoin="round" d="M0 13 L0 15 L1.732051 16 L3.464102 15 L3.464102 13 L1.732051 12Z"/>
+<path fill="#dcdc78" stroke="#dcdc78" stroke-width="0.05" stroke-linejoin="round" d="M0 19 L0 21 L1.732051 22 L3.464102 21 L3.464102 19 L1.732051 18Z"/>
+<path fill="#2846dc" stroke="#2846dc" stroke-width="0.05" stroke-linejoin="round" d="M10.392305 1 L10.392305 3 L12.124356 4 L13.856406 3 L13.856406 1 L12.124356 0Z"/>
+<path fill="#6446dc" stroke="#6446dc" stroke-width="0.05" stroke-linejoin="round" d="M10.392305 7 L10.392305 9 L12.124356 10 L13.856406 9 L13.856406 7 L12.124356 6Z"/>
+<path fill="#a046dc" stroke="#a046dc" stroke-width="0.05" stroke-linejoin="round" d="M10.392305 13 L10.392305 15 L12.124356 16 L13.856406 15 L13.856406 13 L12.124356 12Z"/>
+<path fill="#dc46dc" stroke="#dc46dc" stroke-width="0.05" stroke-linejoin="round" d="M10.392305 19 L10.392305 21 L12.124356 22 L13.856406 21 L13.856406 19 L12.124356 18Z"/>
+<path fill="#4678dc" stroke="#4678dc" stroke-width="0.05" stroke-linejoin="round" d="M8.660254 4 L8.660254 6 L10.392305 7 L12.124356 6 L12.124356 4 L10.392305 3Z"/>
+<path fill="#28aadc" stroke="#28aadc" stroke-width="0.05" stroke-linejoin="round" d="M3.464102 1 L3.464102 3 L5.196152 4 L6.928203 3 L6.928203 1 L5.196152 0Z"/>
+<path fill="#64aadc" stroke="#64aadc" stroke-width="0.05" stroke-linejoin="round" d="M3.464102 7 L3.464102 9 L5.196152 10 L6.928203 9 L6.928203 7 L5.196152 6Z"/>
+<path fill="#dcaadc" stroke="#dcaadc" stroke-width="0.05" stroke-linejoin="round" d="M3.464102 19 L3.464102 21 L5.196152 22 L6.928203 21 L6.928203 19 L5.196152 18Z"/>
+<path fill="#46dcdc" stroke="#46dcdc" stroke-width="0.05" stroke-linejoin="round" d="M1.732051 4 L1.732051 6 L3.464102 7 L5.196152 6 L5.196152 4 L3.464102 3Z"/>
+<path fill="#82dcdc" stroke="#82dcdc" stroke-width="0.05" stroke-linejoin="round" d="M1.732051 10 L1.732051 12 L3.464102 13 L5.196152 12 L5.196152 10 L3.464102 9Z"/>
+<path fill="#bedcdc" stroke="#bedcdc" stroke-width="0.05" stroke-linejoin="round" d="M1.732051 16 L1.732051 18 L3.464102 19 L5.196152 18 L5.196152 16 L3.464102 15Z"/>
+</g>
+</svg>

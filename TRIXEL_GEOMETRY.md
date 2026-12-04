@@ -1,7 +1,8 @@
 # Trixel Geometry Specification
 
-Version 1. Lattice conventions: `rows-v1` (trixels, §1–7) and `hex-flat-v1`
-(hexels, §8). Implemented in
+Version 1. Lattice conventions: `rows-v1` (trixels, §1–7), `hex-flat-v1`
+(hexels, §8), and their vertical forms `columns-v1` and `hex-pointy-v1` (§9).
+Implemented in
 `src/doc/trixel_geometry.{h,cpp}` and tested in
 `src/doc/trixel_geometry_tests.cpp`.
 
@@ -269,3 +270,43 @@ colour).
 - Offsets: moving hexel data by an odd `dq` changes which columns are
   shifted. `NewSpriteFromSelection` pads one column when the selection
   starts in an odd column.
+
+## 9. Vertical lattices (`columns-v1`, `hex-pointy-v1`)
+
+Implemented in `src/doc/hex_geometry.{h,cpp}` (the `lattice_*` functions,
+`doc::Lattice`) and tested in `src/doc/hex_geometry_tests.cpp`,
+`src/doc/lattice_transform_tests.cpp` and `src/render/trixel_raster_tests.cpp`.
+
+A vertical lattice is the horizontal lattice turned 90 degrees. Trixels point
+left and right, hexels are pointy-top, and the **left and right canvas edges
+are straight** (the top and bottom edges are the zigzag sides).
+
+It is defined as the horizontal lattice with X and Y swapped. Swapping is a
+mirror about the diagonal; it maps the triangle lattice onto the turned
+lattice exactly, so every rule of §1–8 applies after the swap:
+
+- Storage: cell `(x, y)` is buffer entry `(x, y)`, with `x` to the right and
+  `y` down on screen, as for every sprite. Vertical cell `(x, y)` is
+  horizontal cell `(y, x)`.
+- Vertices: vertical vertex `(i, j)` is horizontal vertex `(j, i)`. Its world
+  position is `(i·√3, j)`. A column is `√3` wide and a row is 1 unit tall.
+- Orientation: cell `(x, y)` points left when `x + y` is even, else right.
+- Hit test, neighbours, lines, brushes and translations: swap the input,
+  apply the horizontal rule, swap the result. Edge ties therefore go to the
+  lower cell (or the cell on the right), the swap of §4.
+- Outlines: the swap reverses the winding, so outlines are reversed after
+  the swap to stay clockwise on screen.
+- Hexels: odd **rows** are half a hexagon to the right ("odd-r"). The centre
+  of hexel `(x, y)` is `(2x + (y & 1) + 1, 3y + 2)`.
+- Canvas: `W × H` cells span the swapped size of an `H × W` horizontal canvas:
+  `W·√3 × (H + 1)` for trixels.
+- Lattice translations: `dx + dy` even for trixels (as before), `dy` even for
+  hexels. Snapping changes `dy`, the short direction of the cells.
+- Transforms (rotate, flip, symmetry) keep their meaning on screen: a
+  rotation is still clockwise and a "left-right" mirror is still left-right.
+  `to_horizontal()` turns a screen transform into the horizontal one:
+  `swap · R^r M^m · swap = R^−r (R^3 M)^m`, with the centre swapped.
+- Rendering: the rasteriser draws the horizontal lattice into a transposed
+  buffer and swaps the pixels back. A vertical sprite with swapped cells is
+  therefore the transposed image of the horizontal sprite, pixel for pixel
+  (tested on the `columns_iso_cubes` and `hexels_pointy` fixtures).

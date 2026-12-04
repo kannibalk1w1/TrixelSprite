@@ -43,6 +43,7 @@ Sprite::Sprite(PixelFormat format, int width, int height, int ncolors)
   , m_width(width)
   , m_height(height)
   , m_cellShape(CellShape::Square)
+  , m_latticeOrientation(LatticeOrientation::Horizontal)
   , m_frames(1)
   , m_frameTags(this)
 {

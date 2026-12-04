@@ -149,7 +149,7 @@ bool MovingCelState::onMouseMove(Editor* editor, MouseMessage* msg)
 
   // Trixel and hexel cels move only by lattice translations, so no
   // triangle flips and no hexel column changes its offset.
-  m_celOffset = doc::lattice_translation(editor->sprite()->cellShape(), m_celOffset);
+  m_celOffset = doc::lattice_translation(editor->sprite()->lattice(), m_celOffset);
 
   for (size_t i=0; i<m_celList.size(); ++i) {
     auto cel = m_celList[i];

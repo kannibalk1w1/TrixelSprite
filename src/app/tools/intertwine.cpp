@@ -82,9 +82,7 @@ void Intertwine::forEachLineCell(ToolLoop* loop, int x1, int y1, int x2, int y2,
   const gfx::Point origin = loop->getCelOrigin();
   const gfx::Point a = gfx::Point(x1, y1) + origin;
   const gfx::Point b = gfx::Point(x2, y2) + origin;
-  std::vector<gfx::Point> cells = (loop->sprite()->isHexel() ?
-                                   doc::hex::lineCells(a, b):
-                                   doc::trixel::lineCells(a, b));
+  std::vector<gfx::Point> cells = doc::lattice_line_cells(loop->sprite()->lattice(), a, b);
   const float n = float(std::max<size_t>(1, cells.size()-1));
   for (size_t i=0; i<cells.size(); ++i)
     f(cells[i].x - origin.x, cells[i].y - origin.y, float(i) / n);

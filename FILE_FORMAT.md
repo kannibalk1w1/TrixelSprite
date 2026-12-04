@@ -73,7 +73,7 @@ Field rules:
 
 | Field | Meaning |
 |-------|---------|
-| `geometry.cellShape` / `geometry.lattice` | `"square"/"square"`, `"triangle"/"rows-v1"` or `"hexagon"/"hex-flat-v1"` (TRIXEL_GEOMETRY.md §8). |
+| `geometry.cellShape` / `geometry.lattice` | `"square"/"square"`, `"triangle"/"rows-v1"`, `"triangle"/"columns-v1"`, `"hexagon"/"hex-flat-v1"` or `"hexagon"/"hex-pointy-v1"` (TRIXEL_GEOMETRY.md §8–9). `columns-v1` and `hex-pointy-v1` are the vertical lattices; older readers reject them instead of showing the art turned. |
 | `width`, `height` | Size in cells, 1–65535. |
 | `colorMode` | `"rgba"`, `"grayscale"` or `"indexed"`. |
 | `transparentIndex` | Palette index used as transparent in indexed mode. |
@@ -192,6 +192,12 @@ How to read it:
   and all its parents are visible. Opacity is `MUL_UN8(cel.opacity,
   layer.opacity)` with LibreSprite's blend formulas. The reference decoder
   supports `normal` and `multiply`.
+- **Vertical lattices** (`lattice` `columns-v1` or `hex-pointy-v1`): the
+  same data with X and Y swapped (TRIXEL_GEOMETRY.md §9). `vertexToWorld` is
+  `[i * rowHeight, j]`. Trixel templates are named `left` / `right` instead
+  of `up` / `down`, and hexel neighbours `evenRow` / `oddRow`, because the
+  half-hexagon offset is per row. All templates are given in the vertical
+  coordinates, so a reader that uses them needs no other change.
 - **Pivot:** documents have no custom pivot yet; the export gives the canvas
   centre.
 
@@ -203,6 +209,8 @@ uses `render::rasterize_trixels` at a chosen scale (pixels per half edge):
 
 - transparent background,
 - crisp edges (every pixel belongs to exactly one triangle),
+- vertical lattices: the sprite-sheet JSON `meta` adds `lattice`, and the
+  SVG and OBJ header comments say `vertical`,
 - optional antialiasing later.
 
 The export never changes the document. Exporting at 64 px and at 4096 px
@@ -254,7 +262,7 @@ the default options.
   exact 8-bit values, and engines show them with the default material.
   Material: unlit (`KHR_materials_unlit`), double-sided, `BLEND` when any
   colour is translucent, else `OPAQUE`. The node `extras` hold `cellShape`,
-  `width`, `height` and `frame`.
+  `width`, `height` and `frame`, and `lattice` for vertical lattices.
 - `--vertex-colors` writes `COLOR_0` (linear) instead of the texture. glTF
   multiplies `COLOR_0` with the base colour, and Godot 4 ignores it unless
   the material enables *Vertex Color › Use as Albedo*. That is why it is not

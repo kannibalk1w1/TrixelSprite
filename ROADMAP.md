@@ -125,8 +125,13 @@ Order matters. Each item is a separate commit.
   - Raster 2D (`AnimatedSprite2D` with tags as animations).
   Verified headless (180 checks, raster pixel-identical to the PNG
   export), with a real editor import, and on screen (Vulkan and OpenGL).
+- ✅ Vertical lattices (user request): trixels that point left/right with
+  straight left and right canvas edges, and pointy-top hexels. Chosen per
+  sprite in *New Sprite*; saved as `columns-v1` / `hex-pointy-v1`. Editor,
+  tools, exports, reference decoder and Godot addon support it.
 - Open: animated 3D backend, more blend modes in the addon, faster
-  `set_cell` updates, Godot Asset Library packaging (M6).
+  `set_cell` updates, a command that turns existing art into the other
+  orientation, Godot Asset Library packaging (M6).
 
 ## M6 — Public release ⬜
 

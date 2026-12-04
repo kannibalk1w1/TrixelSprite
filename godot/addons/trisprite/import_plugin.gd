@@ -119,12 +119,12 @@ static func build_scene(doc: TrixelDocument, options: Dictionary, name: String) 
 		Backend.MESH_2D:
 			var mi := MeshInstance2D.new()
 			mi.mesh = TrixelMesh.build(doc.cell_shape, doc.width, doc.height, composed[frame],
-					float(options.get("unit_2d", 8.0)), centered, false)
+					float(options.get("unit_2d", 8.0)), centered, false, doc.vertical)
 			root = mi
 		Backend.MESH_3D:
 			var mi := MeshInstance3D.new()
 			mi.mesh = TrixelMesh.build(doc.cell_shape, doc.width, doc.height, composed[frame],
-					float(options.get("unit_3d", 0.05)), centered, true)
+					float(options.get("unit_3d", 0.05)), centered, true, doc.vertical)
 			root = mi
 		Backend.RASTER_2D:
 			var spr := AnimatedSprite2D.new()
@@ -143,6 +143,7 @@ static func build_scene(doc: TrixelDocument, options: Dictionary, name: String) 
 		_:
 			var canvas := TrixelCanvas2D.new()
 			canvas.cell_shape = doc.cell_shape
+			canvas.vertical = doc.vertical
 			canvas.cell_width = doc.width
 			canvas.cell_height = doc.height
 			canvas.frames = composed
@@ -158,6 +159,7 @@ static func build_scene(doc: TrixelDocument, options: Dictionary, name: String) 
 
 	root.name = name.validate_node_name()
 	root.set_meta("trisprite_cell_shape", doc.cell_shape)
+	root.set_meta("trisprite_vertical", doc.vertical)
 	root.set_meta("trisprite_size", Vector2i(doc.width, doc.height))
 	return root
 
@@ -167,7 +169,7 @@ static func build_scene(doc: TrixelDocument, options: Dictionary, name: String) 
 static func _sprite_frames(doc: TrixelDocument, composed: Array[PackedByteArray], scale: int) -> SpriteFrames:
 	var textures := []
 	for f in composed.size():
-		var img := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, composed[f], scale)
+		var img := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, composed[f], scale, doc.vertical)
 		textures.append(ImageTexture.create_from_image(img))
 	var sf := SpriteFrames.new()   # has an empty "default" animation
 	var anims := { "default": range(composed.size()) }

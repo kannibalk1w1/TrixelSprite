@@ -8,10 +8,11 @@ class_name TrixelDocument
 extends RefCounted
 
 const MAX_FORMAT_VERSION := 1
+# cellShape -> { lattice name: vertical }
 const _SHAPES := {
-	"square": ["square", TrixelGeometry.Shape.SQUARE],
-	"triangle": ["rows-v1", TrixelGeometry.Shape.TRIANGLE],
-	"hexagon": ["hex-flat-v1", TrixelGeometry.Shape.HEXAGON],
+	"square": [TrixelGeometry.Shape.SQUARE, { "square": false }],
+	"triangle": [TrixelGeometry.Shape.TRIANGLE, { "rows-v1": false, "columns-v1": true }],
+	"hexagon": [TrixelGeometry.Shape.HEXAGON, { "hex-flat-v1": false, "hex-pointy-v1": true }],
 }
 const _MODES := ["rgba", "grayscale", "indexed"]
 
@@ -19,6 +20,8 @@ const _MODES := ["rgba", "grayscale", "indexed"]
 var error := ""
 
 var cell_shape: int = TrixelGeometry.Shape.TRIANGLE
+## True for a vertical lattice (trixels point left/right, pointy-top hexels).
+var vertical := false
 var width := 0
 var height := 0
 var color_mode := "rgba"
@@ -83,9 +86,10 @@ func _read(zip: ZIPReader) -> bool:
 
 	var g = m.get("geometry")
 	if typeof(g) != TYPE_DICTIONARY or not _SHAPES.has(g.get("cellShape")) \
-			or _SHAPES[g.get("cellShape")][0] != g.get("lattice"):
+			or not _SHAPES[g.get("cellShape")][1].has(g.get("lattice")):
 		return _fail("Unknown cell geometry")
-	cell_shape = _SHAPES[g["cellShape"]][1]
+	cell_shape = _SHAPES[g["cellShape"]][0]
+	vertical = _SHAPES[g["cellShape"]][1][g["lattice"]]
 
 	width = _int_in(m.get("width"), 1, 65535, "width")
 	height = _int_in(m.get("height"), 1, 65535, "height")

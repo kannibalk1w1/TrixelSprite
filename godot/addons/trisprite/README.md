@@ -48,16 +48,20 @@ func _unhandled_input(event):
 - Animation: `play(tag)`, `stop()`, `frame`, the `animation_finished(tag)`
   signal.
 - Data: `frames` (RGBA bytes per frame), `durations`, `tags`, `cell_shape`,
-  `cell_width`, `cell_height`.
+  `vertical`, `cell_width`, `cell_height`.
 
 ## Scripting without the importer
 
 ```gdscript
 var doc := TrixelDocument.open("res://art/hero.trixel")   # doc.error is "" on success
 var rgba := doc.compose(0)                                # frame 0, one RGBA per cell
-var mesh := TrixelMesh.build(doc.cell_shape, doc.width, doc.height, rgba, 8.0, true, false)
-var image := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, rgba, 16)
+var mesh := TrixelMesh.build(doc.cell_shape, doc.width, doc.height, rgba, 8.0, true, false, doc.vertical)
+var image := TrixelRaster.rasterize(doc.cell_shape, doc.width, doc.height, rgba, 16, doc.vertical)
 ```
+
+`doc.vertical` is true for vertical lattices (trixels that point left/right,
+pointy-top hexels). Every `TrixelGeometry`, `TrixelMesh` and `TrixelRaster`
+function takes it as an optional last argument; it defaults to `false`.
 
 ## Limits
 

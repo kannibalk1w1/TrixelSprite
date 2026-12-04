@@ -8,7 +8,13 @@
       <buttonset columns="3" id="cell_shape">
         <item text="&amp;Pixel" tooltip="Pixel sprite: conventional square pixels" tooltip_dir="bottom" />
         <item text="Tri&amp;xel" tooltip="Trixel sprite: native triangular cells.&#10;Width and height are in cells." tooltip_dir="bottom" />
-        <item text="H&amp;exel" tooltip="Hexel sprite: flat-top hexagons, each made of 6 trixels.&#10;Width and height are in cells." tooltip_dir="bottom" />
+        <item text="H&amp;exel" tooltip="Hexel sprite: hexagons, each made of 6 trixels.&#10;Width and height are in cells." tooltip_dir="bottom" />
+      </buttonset>
+
+      <separator text="Orientation:" left="true" horizontal="true" />
+      <buttonset columns="2" id="orientation">
+        <item text="&amp;Horizontal" tooltip="Triangles point up and down, hexels are flat-top.&#10;The top and bottom canvas edges are straight." tooltip_dir="bottom" />
+        <item text="&amp;Vertical" tooltip="Triangles point left and right, hexels are pointy-top.&#10;The left and right canvas edges are straight." tooltip_dir="bottom" />
       </buttonset>
 
       <separator text="Size:" left="true" horizontal="true" />

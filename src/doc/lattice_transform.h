@@ -45,28 +45,34 @@ namespace doc {
   // The inverse transform.
   LatticeTransform inverse(const LatticeTransform& t);
 
+  // Moves a lattice vertex of the horizontal lattice.
   gfx::Point transform_vertex(const LatticeTransform& t, const gfx::Point& v);
+
+  // The same screen transform for the horizontal lattice: for a
+  // vertical lattice the centre is swapped, rotations go the other way
+  // and a left-right mirror becomes a top-bottom mirror.
+  LatticeTransform to_horizontal(const Lattice& lattice, const LatticeTransform& t);
 
   // True when "t" maps cells of this shape to cells. Trixels: any
   // lattice vertex. Hexels: the centre must be a hexel centre.
-  bool is_valid_transform(CellShape shape, const LatticeTransform& t);
+  bool is_valid_transform(const Lattice& lattice, const LatticeTransform& t);
 
   // Where a cell goes. Shape must be Triangle or Hexagon and the
   // transform must be valid.
-  gfx::Point transform_cell(CellShape shape, const LatticeTransform& t, const gfx::Point& cell);
+  gfx::Point transform_cell(const Lattice& lattice, const LatticeTransform& t, const gfx::Point& cell);
 
   // A lattice vertex near the centre of a w x h canvas, chosen so that
   // a left-right mirror (or a top-bottom mirror) about it maps the
   // canvas onto itself when the size allows it.
   enum class CanvasCenterFor { Rotation, MirrorLeftRight, MirrorTopBottom };
-  gfx::Point canvas_center(CellShape shape, int w, int h, CanvasCenterFor use);
+  gfx::Point canvas_center(const Lattice& lattice, int w, int h, CanvasCenterFor use);
 
   // Transforms the cells of an image. srcOrigin is the sprite position
   // of src pixel (0,0). The result covers the bounding box of the moved
   // cells; newOrigin receives its sprite position. Cells not covered by
   // a moved cell get "background".
   ImageRef transform_cells_image(const Image* src, const gfx::Point& srcOrigin,
-                                 CellShape shape, const LatticeTransform& t,
+                                 const Lattice& lattice, const LatticeTransform& t,
                                  color_t background, gfx::Point& newOrigin);
 
 } // namespace doc

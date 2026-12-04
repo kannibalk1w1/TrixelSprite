@@ -808,7 +808,7 @@ bool StandbyState::Decorator::getSymmetryHandles(Editor* editor, SymmetryHandles
     // Trixel/hexel sprites rotate about the snapped lattice centre.
     if (!editor->sprite()->isSquare())
       origin = editor->trixelVertexToScreen(tools::LatticeSymmetry::centerFor(
-        editor->sprite()->cellShape(), mode, symmetry.xAxis(), symmetry.yAxis()));
+        editor->sprite()->lattice(), mode, symmetry.xAxis(), symmetry.yAxis()));
 
     if (mode & (int)app::gen::SymmetryMode::DIAGONAL_45) {
       if (clip_diagonal_symmetry_line(origin, -1, diagonalClipRect, pt1, pt2)) {

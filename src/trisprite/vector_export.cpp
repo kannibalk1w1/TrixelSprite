@@ -38,51 +38,41 @@ namespace {
 
 using LPoint = std::pair<int, int>;   // lattice vertex (i, j)
 
-// Outline of a cell as lattice vertices.
-std::vector<LPoint> cellPolygon(CellShape shape, int x, int y)
+// Outline of a cell as lattice vertices, clockwise on screen.
+std::vector<LPoint> cellPolygon(const Lattice& lattice, int x, int y)
 {
   std::vector<LPoint> out;
-  switch (shape) {
-    case CellShape::Triangle: {
-      gfx::Point v[3];
-      trixel::cellVertices(gfx::Point(x, y), v);
-      for (auto& p : v) out.push_back({ p.x, p.y });
-      break;
-    }
-    case CellShape::Hexagon: {
-      gfx::Point v[6];
-      hex::cellVertices(gfx::Point(x, y), v);
-      for (auto& p : v) out.push_back({ p.x, p.y });
-      break;
-    }
-    case CellShape::Square:
-      out = { { x, y }, { x+1, y }, { x+1, y+1 }, { x, y+1 } };
-      break;
-  }
+  if (lattice.isSquare())
+    return { { x, y }, { x+1, y }, { x+1, y+1 }, { x, y+1 } };
+  for (auto& p : cell_outline(lattice, gfx::Point(x, y)))
+    out.push_back({ p.x, p.y });
   return out;
 }
 
 // Triangles that cover a cell, as lattice vertices.
-std::vector<std::array<LPoint, 3>> cellTriangles(CellShape shape, int x, int y)
+std::vector<std::array<LPoint, 3>> cellTriangles(const Lattice& lattice, int x, int y)
 {
   std::vector<std::array<LPoint, 3>> out;
-  switch (shape) {
+  switch (lattice.shape) {
     case CellShape::Triangle: {
-      auto v = cellPolygon(shape, x, y);
+      auto v = cellPolygon(lattice, x, y);
       out.push_back({ v[0], v[1], v[2] });
       break;
     }
     case CellShape::Hexagon: {
+      // The 6 trixels of the hexel, in the same orientation.
+      const Lattice trixels(CellShape::Triangle, lattice.orientation);
       gfx::Point t[6];
-      hex::trixelsOfHex(gfx::Point(x, y), t);
+      hex::trixelsOfHex(lattice.isVertical() ? swap_xy(gfx::Point(x, y)): gfx::Point(x, y), t);
       for (auto& c : t) {
-        auto v = cellPolygon(CellShape::Triangle, c.x, c.y);
+        const gfx::Point cell = (lattice.isVertical() ? swap_xy(c): c);
+        auto v = cellPolygon(trixels, cell.x, cell.y);
         out.push_back({ v[0], v[1], v[2] });
       }
       break;
     }
     case CellShape::Square: {
-      auto v = cellPolygon(shape, x, y);
+      auto v = cellPolygon(lattice, x, y);
       out.push_back({ v[0], v[1], v[2] });
       out.push_back({ v[0], v[2], v[3] });
       break;
@@ -91,20 +81,16 @@ std::vector<std::array<LPoint, 3>> cellTriangles(CellShape shape, int x, int y)
   return out;
 }
 
-gfx::PointF toWorld(CellShape shape, const LPoint& p)
+gfx::PointF toWorld(const Lattice& lattice, const LPoint& p)
 {
-  if (shape == CellShape::Square)
+  if (lattice.isSquare())
     return gfx::PointF(p.first, p.second);
-  return gfx::PointF(p.first, p.second * trixel::kRowHeight);
+  return lattice_vertex_to_world(lattice, gfx::Point(p.first, p.second));
 }
 
 gfx::SizeF worldSize(const Sprite* sprite)
 {
-  switch (sprite->cellShape()) {
-    case CellShape::Triangle: return trixel::canvasSize(sprite->width(), sprite->height());
-    case CellShape::Hexagon: return hex::canvasSize(sprite->width(), sprite->height());
-    default: return gfx::SizeF(sprite->width(), sprite->height());
-  }
+  return lattice_canvas_size(sprite->lattice(), sprite->width(), sprite->height());
 }
 
 void checkFrame(const Sprite* sprite, frame_t frame)
@@ -182,7 +168,7 @@ float srgbToLinear(int c8)
 std::vector<ColorRegion> color_regions(const Sprite* sprite, frame_t frame, bool mergeRegions)
 {
   checkFrame(sprite, frame);
-  const CellShape shape = sprite->cellShape();
+  const Lattice shape = sprite->lattice();
   ImageRef cells = compose_frame(sprite, frame);
 
   std::vector<ColorRegion> regions;
@@ -248,7 +234,8 @@ std::string export_svg(const Sprite* sprite, frame_t frame, const SvgOptions& op
   out += "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
   out += "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + num(ws.w * options.scale) +
          "\" height=\"" + num(ws.h * options.scale) + "\" viewBox=\"0 0 " + num(ws.w) + " " + num(ws.h) + "\">\n";
-  out += "<!-- TriSprite " + std::string(cell_shape_name(sprite->cellShape())) + " sprite " +
+  out += "<!-- TriSprite " + std::string(cell_shape_name(sprite->cellShape())) +
+         (sprite->lattice().isVertical() ? " vertical": "") + " sprite " +
          std::to_string(sprite->width()) + "x" + std::to_string(sprite->height()) +
          ", frame " + std::to_string(frame) + " -->\n";
   out += "<g fill-rule=\"evenodd\">\n";
@@ -278,7 +265,7 @@ std::string export_svg(const Sprite* sprite, frame_t frame, const SvgOptions& op
 Mesh build_mesh(const Sprite* sprite, frame_t frame, const MeshOptions& options)
 {
   checkFrame(sprite, frame);
-  const CellShape shape = sprite->cellShape();
+  const Lattice shape = sprite->lattice();
   ImageRef cells = compose_frame(sprite, frame);
   const gfx::SizeF ws = worldSize(sprite);
   const double px = (options.centerPivot ? ws.w / 2: 0.0);
@@ -323,6 +310,7 @@ std::string export_obj(const Sprite* sprite, frame_t frame, const MeshOptions& o
 {
   const Mesh mesh = build_mesh(sprite, frame, options);
   std::string out = "# TriSprite " + std::string(cell_shape_name(sprite->cellShape())) +
+                    (sprite->lattice().isVertical() ? " vertical": "") +
     " sprite " + std::to_string(sprite->width()) + "x" + std::to_string(sprite->height()) +
     ", frame " + std::to_string(frame) + "\n"
     "# One triangle per face, vertex colors (sRGB 0-1) after x y z.\n"
@@ -428,6 +416,8 @@ std::string export_gltf(const Sprite* sprite, frame_t frame, bool binary, const 
     w.field("mesh", 0);
   w.key("extras").beginObject(true);
   w.field("cellShape", cell_shape_name(sprite->cellShape()));
+  if (sprite->lattice().isVertical())
+    w.field("lattice", lattice_name(sprite->lattice()));
   w.field("width", sprite->width());
   w.field("height", sprite->height());
   w.field("frame", int(frame));

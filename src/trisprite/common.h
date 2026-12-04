@@ -36,11 +36,12 @@ namespace trisprite {
     return nullptr;
   }
 
-  inline const char* lattice_name(doc::CellShape s) {
-    switch (s) {
+  inline const char* lattice_name(const doc::Lattice& l) {
+    const bool v = l.isVertical();
+    switch (l.shape) {
       case doc::CellShape::Square: return "square";
-      case doc::CellShape::Triangle: return "rows-v1";
-      case doc::CellShape::Hexagon: return "hex-flat-v1";
+      case doc::CellShape::Triangle: return v ? "columns-v1": "rows-v1";
+      case doc::CellShape::Hexagon: return v ? "hex-pointy-v1": "hex-flat-v1";
     }
     return nullptr;
   }

@@ -1,0 +1,45 @@
+{
+  "format": "trisprite-cells",
+  "formatVersion": 1,
+  "geometry": {
+    "cellShape": "hexagon",
+    "lattice": "hex-pointy-v1",
+    "centerRule": "center vertex of (x, y) = (2x + (y & 1) + 1, 3y + 2)",
+    "vertexToWorld": "[i * rowHeight, j]",
+    "edgeLength": 2,
+    "rowHeight": 1.7320508075688772,
+    "vertices": {
+      "hexagon": [[1, -1], [1, 1], [0, 2], [-1, 1], [-1, -1], [0, -2]]
+    },
+    "trixels": {
+      "hexagon": [[-1, -2], [-1, -1], [-1, 0], [0, -2], [0, -1], [0, 0]]
+    },
+    "neighbors": {
+      "evenRow": [[-1, 0], [-1, 1], [0, 1], [1, 0], [0, -1], [-1, -1]],
+      "oddRow": [[-1, 0], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]]
+    },
+    "bounds": {"x":0, "y":0, "width":15.588457268119894, "height":22},
+    "pivot": {"x":7.7942286340599471, "y":11, "source":"canvas-center"}
+  },
+  "width": 4,
+  "height": 7,
+  "colorMode": "rgba",
+  "layers": [
+    {"name":"Layer 1", "type":"image", "parent":-1, "visible":true, "opacity":255, "blendMode":"normal", "background":false}
+  ],
+  "colors": ["#28dc78ff", "#28aadcff", "#287878ff", "#2846dcff", "#46dcdcff", "#4678dcff", "#464678ff", "#64dc78ff", "#64aadcff", "#6446dcff", "#82dcdcff", "#824678ff", "#a0dc78ff", "#a07878ff", "#a046dcff", "#bedcdcff", "#beaa78ff", "#be4678ff", "#dcdc78ff", "#dcaadcff", "#dc7878ff", "#dc46dcff"],
+  "tags": [],
+  "frames": [
+    {
+      "duration": 100,
+      "cels": [
+        {"layer":0, "data":0, "opacity":255}
+      ]
+    }
+  ],
+  "celData": [
+    {
+      "cells": [[0, 0, 0], [1, 0, 1], [2, 0, 2], [3, 0, 3], [0, 1, 4], [2, 1, 5], [3, 1, 6], [0, 2, 7], [1, 2, 8], [3, 2, 9], [0, 3, 10], [3, 3, 11], [0, 4, 12], [2, 4, 13], [3, 4, 14], [0, 5, 15], [1, 5, 16], [3, 5, 17], [0, 6, 18], [1, 6, 19], [2, 6, 20], [3, 6, 21]]
+    }
+  ]
+}

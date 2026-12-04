@@ -4,6 +4,12 @@
 # TRIXEL_GEOMETRY.md and the reference decoder (tools/trixel-viewer).
 # World units: lattice vertex (i, j) is at (i, j * sqrt(3)) for trixels and
 # hexels (edge length 2), and at (i, j) for squares. Y points down.
+#
+# "vertical" (lattices "columns-v1" and "hex-pointy-v1"): the same lattice
+# turned 90 degrees. It is the horizontal lattice with X and Y swapped
+# (cells, lattice vertices and world positions), so trixels point left and
+# right, hexels are pointy-top, and the left and right canvas edges are
+# straight. Every function takes it as an optional last argument.
 @tool
 class_name TrixelGeometry
 extends RefCounted
@@ -24,19 +30,33 @@ static func is_up(x: int, y: int) -> bool:
 	return ((x + y) & 1) == 0
 
 
-static func hex_center(x: int, y: int) -> Vector2i:
+static func _swap(v: Vector2i) -> Vector2i:
+	return Vector2i(v.y, v.x)
+
+
+static func hex_center(x: int, y: int, vertical := false) -> Vector2i:
+	if vertical:
+		return _swap(hex_center(y, x))
 	return Vector2i(3 * x + 2, 2 * y + (x & 1) + 1)
 
 
-static func vertex_to_world(shape: int, v: Vector2i) -> Vector2:
+static func vertex_to_world(shape: int, v: Vector2i, vertical := false) -> Vector2:
 	if shape == Shape.SQUARE:
 		return Vector2(v)
+	if vertical:
+		return Vector2(v.x * ROW_HEIGHT, v.y)
 	return Vector2(v.x, v.y * ROW_HEIGHT)
 
 
-## Lattice vertices of the outline of a cell (3, 6 or 4).
-static func cell_vertices(shape: int, x: int, y: int) -> Array:
+## Lattice vertices of the outline of a cell (3, 6 or 4), clockwise on
+## screen.
+static func cell_vertices(shape: int, x: int, y: int, vertical := false) -> Array:
 	var out := []
+	if vertical and shape != Shape.SQUARE:
+		# The swap is a mirror: reverse the order to stay clockwise.
+		for v in cell_vertices(shape, y, x):
+			out.push_front(_swap(v))
+		return out
 	match shape:
 		Shape.TRIANGLE:
 			for v in (_UP if is_up(x, y) else _DOWN):
@@ -53,15 +73,16 @@ static func cell_vertices(shape: int, x: int, y: int) -> Array:
 
 ## Triangles (each an Array of 3 lattice vertices) that cover a cell:
 ## 1 for a trixel, the 6 trixels of a hexel, 2 for a square.
-static func cell_triangles(shape: int, x: int, y: int) -> Array:
+static func cell_triangles(shape: int, x: int, y: int, vertical := false) -> Array:
 	match shape:
 		Shape.TRIANGLE:
-			return [cell_vertices(shape, x, y)]
+			return [cell_vertices(shape, x, y, vertical)]
 		Shape.HEXAGON:
-			var c := hex_center(x, y)
+			var c := hex_center(x, y, vertical)
 			var tris := []
 			for t in _HEX_TRIXELS:
-				tris.append(cell_vertices(Shape.TRIANGLE, c.x + t.x, c.y + t.y))
+				var d: Vector2i = _swap(t) if vertical else t
+				tris.append(cell_vertices(Shape.TRIANGLE, c.x + d.x, c.y + d.y, vertical))
 			return tris
 		_:
 			var v := cell_vertices(shape, x, y)
@@ -69,10 +90,10 @@ static func cell_triangles(shape: int, x: int, y: int) -> Array:
 
 
 ## Outline of a cell in world units.
-static func cell_polygon(shape: int, x: int, y: int) -> PackedVector2Array:
+static func cell_polygon(shape: int, x: int, y: int, vertical := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for v in cell_vertices(shape, x, y):
-		out.append(vertex_to_world(shape, v))
+	for v in cell_vertices(shape, x, y, vertical):
+		out.append(vertex_to_world(shape, v, vertical))
 	return out
 
 
@@ -112,9 +133,11 @@ static func hex_of_trixel(x: int, y: int) -> Vector2i:
 
 
 ## The cell under a world point.
-static func cell_at(shape: int, world: Vector2) -> Vector2i:
+static func cell_at(shape: int, world: Vector2, vertical := false) -> Vector2i:
 	if shape == Shape.SQUARE:
 		return Vector2i(floori(world.x), floori(world.y))
+	if vertical:
+		return _swap(cell_at(shape, Vector2(world.y, world.x)))
 	var t := trixel_at(world.x, world.y)
 	if shape == Shape.HEXAGON:
 		return hex_of_trixel(t.x, t.y)
@@ -122,7 +145,10 @@ static func cell_at(shape: int, world: Vector2) -> Vector2i:
 
 
 ## Size of the canvas in world units.
-static func world_size(shape: int, w: int, h: int) -> Vector2:
+static func world_size(shape: int, w: int, h: int, vertical := false) -> Vector2:
+	if vertical and shape != Shape.SQUARE:
+		var s := world_size(shape, h, w)
+		return Vector2(s.y, s.x)
 	match shape:
 		Shape.TRIANGLE:
 			return Vector2(w + 1, h * ROW_HEIGHT)
@@ -134,7 +160,9 @@ static func world_size(shape: int, w: int, h: int) -> Vector2:
 
 ## Size in pixels of a raster at "scale" pixels per world unit. The same
 ## rounding as the C++ PNG export.
-static func raster_size(shape: int, w: int, h: int, scale: int) -> Vector2i:
+static func raster_size(shape: int, w: int, h: int, scale: int, vertical := false) -> Vector2i:
+	if vertical and shape != Shape.SQUARE:
+		return _swap(raster_size(shape, h, w, scale))
 	match shape:
 		Shape.TRIANGLE:
 			return Vector2i((w + 1) * scale, floori(h * (scale * ROW_HEIGHT)))

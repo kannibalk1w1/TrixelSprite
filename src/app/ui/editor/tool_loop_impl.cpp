@@ -160,9 +160,9 @@ public:
         // Exact lattice mirrors and rotations for trixel/hexel sprites.
         if (mode != (int)app::gen::SymmetryMode::NONE)
           m_symmetry.reset(new app::tools::LatticeSymmetry(
-            m_sprite->cellShape(),
+            m_sprite->lattice(),
             app::tools::LatticeSymmetry::groupForMode(
-              m_sprite->cellShape(), mode,
+              m_sprite->lattice(), mode,
               m_docPref.symmetry.xAxis(), m_docPref.symmetry.yAxis())));
       }
       else if (mode & ((int)app::gen::SymmetryMode::ROTATIONAL_120 |

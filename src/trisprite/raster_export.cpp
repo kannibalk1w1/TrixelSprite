@@ -40,7 +40,7 @@ using namespace doc;
 
 gfx::Size raster_size(const Sprite* sprite, int scale)
 {
-  render::Projection proj(render::Zoom(scale, 1), sprite->cellShape());
+  render::Projection proj(render::Zoom(scale, 1), sprite->lattice());
   return proj.canvasSize(sprite->width(), sprite->height());
 }
 
@@ -61,7 +61,7 @@ ImageRef render_frame(const Sprite* sprite, frame_t frame, int scale)
   ImageRef cells = compose_frame(sprite, frame);
 
   // 2. Draw the cells at the requested scale.
-  render::Projection proj(render::Zoom(scale, 1), sprite->cellShape());
+  render::Projection proj(render::Zoom(scale, 1), sprite->lattice());
   gfx::Size sz = proj.canvasSize(sprite->width(), sprite->height());
   ImageRef out(Image::create(IMAGE_RGB, sz.w, sz.h));
   render::rasterize_trixels(out.get(), gfx::Point(0, 0),
@@ -159,7 +159,7 @@ std::unique_ptr<Sprite> render_to_pixel_sprite(const Sprite* sprite, int scale)
   if (scale < 1)
     throw std::runtime_error("Scale must be 1 or more");
 
-  render::Projection proj(render::Zoom(scale, 1), sprite->cellShape());
+  render::Projection proj(render::Zoom(scale, 1), sprite->lattice());
   gfx::Size sz = proj.canvasSize(sprite->width(), sprite->height());
   std::unique_ptr<Sprite> dst(new Sprite(IMAGE_RGB, sz.w, sz.h, 256));
   dst->setCellShape(CellShape::Square);
@@ -238,6 +238,8 @@ SpriteSheet render_sheet(const Sprite* sprite, int scale, int columns,
   }
   w.endArray();
   w.field("cellShape", cell_shape_name(sprite->cellShape()));
+  if (sprite->lattice().isVertical())
+    w.field("lattice", lattice_name(sprite->lattice()));
   w.field("cellScale", scale);
   w.endObject();
   w.endObject();

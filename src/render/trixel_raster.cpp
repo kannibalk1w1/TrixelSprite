@@ -11,6 +11,7 @@
 #include "render/trixel_raster.h"
 
 #include "doc/image_impl.h"
+#include "doc/image_ref.h"
 #include "doc/primitives_fast.h"
 
 #include <algorithm>
@@ -31,6 +32,31 @@ void rasterize_trixels(Image* dst,
 {
   ASSERT(dst->pixelFormat() == IMAGE_RGB);
   ASSERT(cells->pixelFormat() == IMAGE_RGB);
+
+  if (proj.isVertical()) {
+    // Draw the horizontal lattice with X and Y swapped, then swap the
+    // pixels back. proj.cellAt() uses the same swap, so this is exact.
+    ImageRef cellsT(Image::create(IMAGE_RGB, cells->height(), cells->width()));
+    for (int y=0; y<cells->height(); ++y)
+      for (int x=0; x<cells->width(); ++x)
+        put_pixel_fast<RgbTraits>(cellsT.get(), y, x, get_pixel_fast<RgbTraits>(cells, x, y));
+
+    ImageRef dstT(Image::create(IMAGE_RGB, dst->height(), dst->width()));
+    rasterize_trixels(dstT.get(), swap_xy(canvasOrigin),
+                      cellsT.get(), swap_xy(cellsOrigin),
+                      swap_xy(spriteBounds), proj.horizontal(), outsideColor);
+
+    // Swap in tiles, so both images are read and written near each other.
+    const int T = 32;
+    for (int ty=0; ty<dst->height(); ty+=T)
+      for (int tx=0; tx<dst->width(); tx+=T)
+        for (int y=ty; y<std::min(ty+T, dst->height()); ++y) {
+          auto dstPtr = get_pixel_address_fast<RgbTraits>(dst, 0, y);
+          for (int x=tx; x<std::min(tx+T, dst->width()); ++x)
+            dstPtr[x] = get_pixel_fast<RgbTraits>(dstT.get(), y, x);
+        }
+    return;
+  }
 
   const gfx::Rect cellsBounds(cellsOrigin.x, cellsOrigin.y,
                               cells->width(), cells->height());

@@ -96,14 +96,19 @@ int bytesPerCell(PixelFormat f)
   }
 }
 
-CellShape cellShapeFromNames(const std::string& shape, const std::string& lattice)
+Lattice latticeFromNames(const std::string& shape, const std::string& lattice)
 {
+  const auto V = LatticeOrientation::Vertical;
   if (shape == "square" && lattice == "square")
-    return CellShape::Square;
+    return Lattice(CellShape::Square);
   if (shape == "triangle" && lattice == "rows-v1")
-    return CellShape::Triangle;
+    return Lattice(CellShape::Triangle);
+  if (shape == "triangle" && lattice == "columns-v1")
+    return Lattice(CellShape::Triangle, V);
   if (shape == "hexagon" && lattice == "hex-flat-v1")
-    return CellShape::Hexagon;
+    return Lattice(CellShape::Hexagon);
+  if (shape == "hexagon" && lattice == "hex-pointy-v1")
+    return Lattice(CellShape::Hexagon, V);
   // Never fall back to square cells: the artwork would be wrong.
   fail("Unsupported cell geometry \"" + shape + "\" / \"" + lattice + "\"");
 }
@@ -444,14 +449,14 @@ struct Encoder {
   }
 
   std::vector<uint8_t> run() {
-    const CellShape shape = sprite->cellShape();
+    const Lattice shape = sprite->lattice();
     w.beginObject();
     w.field("format", "trisprite");
     w.field("formatVersion", kNativeFormatVersion);
     w.field("generator", "TriSprite");
 
     w.key("geometry").beginObject();
-    w.field("cellShape", checked(cell_shape_name(shape)));
+    w.field("cellShape", checked(cell_shape_name(shape.shape)));
     w.field("lattice", checked(lattice_name(shape)));
     w.endObject();
 
@@ -562,14 +567,15 @@ std::unique_ptr<Sprite> decode_native(const std::vector<uint8_t>& bytes)
          std::to_string(version) + ")");
 
   JValue& geometry = required(root, "geometry");
-  const CellShape shape = cellShapeFromNames(getString(geometry, "cellShape"),
-                                             getString(geometry, "lattice"));
+  const Lattice shape = latticeFromNames(getString(geometry, "cellShape"),
+                                         getString(geometry, "lattice"));
   const int width = getInt(root, "width", 1, kMaxSize);
   const int height = getInt(root, "height", 1, kMaxSize);
   const PixelFormat format = colorModeFromName(getString(root, "colorMode"));
 
   std::unique_ptr<Sprite> sprite(new Sprite(format, width, height, 256));
-  sprite->setCellShape(shape);
+  sprite->setCellShape(shape.shape);
+  sprite->setLatticeOrientation(shape.orientation);
   sprite->setTransparentColor(getInt(root, "transparentIndex", 0, 255));
 
   // Frames

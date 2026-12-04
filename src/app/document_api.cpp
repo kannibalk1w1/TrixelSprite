@@ -83,7 +83,7 @@ void DocumentApi::cropSprite(Sprite* sprite, const gfx::Rect& requestedBounds)
   // Trixel and hexel sprites can only be cropped at lattice-aligned
   // origins; otherwise all cells would change shape. Add one column on
   // the left when needed.
-  const gfx::Rect bounds = doc::lattice_aligned_rect(sprite->cellShape(), requestedBounds);
+  const gfx::Rect bounds = doc::lattice_aligned_rect(sprite->lattice(), requestedBounds);
 
   setSpriteSize(sprite, bounds.w, bounds.h);
 
