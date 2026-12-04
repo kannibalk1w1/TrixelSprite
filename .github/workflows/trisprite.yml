@@ -49,7 +49,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y g++ ninja-build libfreetype6-dev libgif-dev libgtest-dev \
           libjpeg-dev libpixman-1-dev libpng-dev libsdl2-dev libsdl2-image-dev \
-          libtinyxml2-dev libwebp-dev libx11-dev libxcursor-dev zlib1g-dev libarchive-dev \
+          libtinyxml2-dev libwebp-dev libx11-dev libxcursor-dev libxi-dev libxext-dev libxpm-dev libxxf86vm-dev zlib1g-dev libarchive-dev \
           libfuse2 xvfb strace patchelf file binutils zip
         # Ubuntu's cmake is too old (the project needs >= 4.1).
         curl -fsSL -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-linux-x86_64.tar.gz

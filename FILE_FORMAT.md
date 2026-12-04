@@ -36,8 +36,9 @@ cels/<n>.bin       logical cell data, one entry per unique cel data
 
 Determinism: entry order, JSON key order and formatting are fixed, and every
 entry has the time stamp 1980-01-01 00:00:00. The same document always
-encodes to the same bytes. The tests check that decode → encode reproduces
-the input byte for byte.
+encodes to the same bytes with one libarchive build. Other libarchive
+versions may write different ZIP headers for the same entries, so the
+golden-file test compares entry names and uncompressed contents.
 
 ### manifest.json
 
