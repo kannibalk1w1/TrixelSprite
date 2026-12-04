@@ -3,6 +3,7 @@
 
 add_library(trisprite-lib
   cells_json.cpp
+  examples.cpp
   fixtures.cpp
   native_format.cpp
   raster_export.cpp
