@@ -147,6 +147,6 @@ Order matters. Each item is a separate commit.
 - ✅ CI (`.github/workflows/trisprite.yml`): Linux and Windows builds,
   tests, packages; draft release on `v*` tags. LibreSprite's workflows were
   removed.
-- Open: first green CI run (the Linux AppImage and the Windows build can
-  only be checked there), a tagged 0.1.0 release, Asset Library submission
-  (needs a public repository or download URL).
+- ✅ First green CI run (`78b90d2`): all jobs, packages uploaded.
+- Open: a tagged 0.1.0 release, Asset Library submission (needs a public
+  repository or download URL).

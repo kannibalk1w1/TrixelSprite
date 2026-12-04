@@ -131,10 +131,11 @@ UI:
 
 ## Release and packaging (M6)
 
-- The Linux AppImage/tar.gz and the Windows build are made only in CI
-  (no `strace`/`patchelf` and no Windows machine here); they are not
-  verified until the first CI run passes. The Godot addon zip was tested
-  locally.
+- The Linux AppImage/tar.gz and the Windows zip are made only in CI (no
+  `strace`/`patchelf` and no Windows machine here). CI checks only that
+  they start (`--version`, `trisprite-cli info`); the editor UI from these
+  packages was not tested on a desktop. The installer is built only for
+  `v*` tags and has not run yet. The Godot addon zip was tested locally.
 - The Linux packages bundle glibc with sharun. They are built on Ubuntu
   24.04.
 - No macOS package (LibreSprite's macOS workflow was removed).

@@ -32,8 +32,23 @@ Verified locally:
 - Thumbnailer script on two `.trixel` files.
 - The CI fixture check run by hand.
 
-Not verified: the AppImage/tar.gz (needs `strace` and `patchelf`, not
-installable here) and the Windows build; both wait for the first CI run.
+First green CI run on `78b90d2`, after five fix commits for Ubuntu's
+toolchain:
+- Tests link without a real `she::log` (weak stub).
+- `she` links its X11 libraries; SDL2 `main()` is in its own file, so
+  tests with their own `main` do not get it.
+- `app-lib` declares the libraries it uses (`ini_file_tests` now passes:
+  40/50 locally, 10 known upstream failures).
+- Ubuntu's libarchive writes other ZIP header bytes, so the golden test
+  compares `.trixel` files by entries; the glTF palette texture is a
+  stored PNG, so `.gltf` bytes do not depend on zlib (goldens updated).
+
+CI result: Linux ctest 38/38 (known broken excluded), fixtures, examples,
+`verify.cjs`, Godot 4.7.1 addon tests, AppImage starts (`--version`),
+tar.gz `trisprite-cli info`; Windows build and CLI smoke test.
+
+Not verified: the packaged editor UI on a real desktop; the Windows
+installer (tag builds only).
 
 ## 2026-12-04 — Rotate Canvas 90° switches the lattice orientation
 
