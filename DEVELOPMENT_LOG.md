@@ -3,6 +3,32 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-04 — M5 finished in the Godot addon
+
+- Blend modes: all 16 LibreSprite modes in `TrixelDocument.compose()` and in
+  `trixel.js`, ported from `doc/blend_funcs.cpp` with its quirks (soft
+  light uses one formula on both sides of 0.5; HSL modes use doubles,
+  truncate, and keep the tie rules of the `MIN`/`MID`/`MAX` macros). The
+  mask colour (rgba 0,0,0,0) is skipped, as in the renderer.
+- New fixture `blend_modes`: 15 mode layers, one row each, on a varied
+  base with equal channels, grays and partial alpha; layer and cel opacity.
+- Faster `set_cell`: `TrixelMesh.build(..., keep_empty)` gives every cell
+  fixed vertices; `TrixelMesh.update_cell` writes only that cell's colours
+  with `surface_update_attribute_region`. 200×120 trixels: 51.5 ms for a
+  rebuild, about 0.001 ms for an update (Vulkan).
+- `TrixelCanvas3D` (a `MeshInstance3D`) and the importer backend
+  "Dynamic 3D" (added last in the list, so old import settings keep their
+  meaning). Playback is shared with `TrixelCanvas2D` in `TrixelAnimation`.
+
+Verified:
+- Godot tests: 290/290 headless; 305/305 with Vulkan and with OpenGL (adds
+  a GPU read-back check of `set_cell` for each fixture).
+- `verify.cjs`: 5439/5439 checks on 15 fixtures.
+- Mutation checks: a wrong soft-light rounding, a changed HSL tie rule and
+  an off-by-one vertex offset in `update_cell` each make the tests fail.
+- Not verified: the 3D canvas on screen in the demo scene (it was not
+  added to the demo, which has local changes).
+
 ## 2026-12-04 — Vertical lattices (user request)
 
 Request: a canvas whose left and right edges are straight instead of

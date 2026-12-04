@@ -14,9 +14,12 @@ extends RefCounted
 ## TrixelCanvas2D); true gives 3D vertices in the XY plane with Y up,
 ## front faces towards +Z, and an unshaded vertex-color material.
 ## vertical: the cells use a vertical lattice (TrixelGeometry).
-## Returns null when every cell is empty.
+## keep_empty: also make triangles for empty cells, so every cell has fixed
+## vertices and update_cell() can change it in place. Else empty cells are
+## left out, and the result is null when every cell is empty.
 static func build(shape: int, width: int, height: int, rgba: PackedByteArray,
-		unit: float, centered: bool, three_d: bool, vertical := false) -> ArrayMesh:
+		unit: float, centered: bool, three_d: bool, vertical := false,
+		keep_empty := false) -> ArrayMesh:
 	var pivot := TrixelGeometry.world_size(shape, width, height, vertical) / 2.0 if centered else Vector2.ZERO
 	var verts2 := PackedVector2Array()
 	var verts3 := PackedVector3Array()
@@ -26,7 +29,7 @@ static func build(shape: int, width: int, height: int, rgba: PackedByteArray,
 		for x in width:
 			var o := (y * width + x) * 4
 			var a: int = rgba[o + 3]
-			if a == 0:
+			if a == 0 and not keep_empty:
 				continue
 			translucent = translucent or a < 255
 			var color := Color8(rgba[o], rgba[o + 1], rgba[o + 2], a)
@@ -54,8 +57,36 @@ static func build(shape: int, width: int, height: int, rgba: PackedByteArray,
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	if three_d:
-		mesh.surface_set_material(0, material_3d(translucent))
+		mesh.surface_set_material(0, material_3d(translucent or keep_empty))
 	return mesh
+
+
+## Vertices of one cell in a mesh from build(): 3 per trixel, 18 per
+## hexel, 6 per square.
+static func vertices_per_cell(shape: int) -> int:
+	return [6, 3, 18][shape]
+
+
+## Changes the color of cell (x, y) in a mesh built with keep_empty. Only
+## the color bytes of that cell are sent to the GPU.
+static func update_cell(mesh: ArrayMesh, shape: int, width: int, x: int, y: int, color: Color) -> void:
+	var n := vertices_per_cell(shape)
+	var format := mesh.surface_get_format(0)
+	var count := mesh.surface_get_array_len(0)
+	var stride := RenderingServer.mesh_surface_get_format_attribute_stride(format, count)
+	var offset := RenderingServer.mesh_surface_get_format_offset(format, count, Mesh.ARRAY_COLOR)
+	var first := (y * width + x) * n
+	var data := PackedByteArray()
+	data.resize(n * stride)
+	for v in n:
+		var o := v * stride + offset
+		data[o] = color.r8; data[o + 1] = color.g8; data[o + 2] = color.b8; data[o + 3] = color.a8
+	if stride == 4:
+		mesh.surface_update_attribute_region(0, first * stride, data)
+	else:
+		# Other attributes share the buffer: send each color on its own.
+		for v in n:
+			mesh.surface_update_attribute_region(0, (first + v) * stride + offset, data.slice(v * stride + offset, v * stride + offset + 4))
 
 
 ## Unshaded, double-sided material that shows the vertex colors as they

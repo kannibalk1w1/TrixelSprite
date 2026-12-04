@@ -187,12 +187,83 @@
     return [ch(0), ch(1), ch(2), Ra];
   }
 
-  function blendMultiply(dst, src, opacity) {
-    const m = [mulUn8(dst[0], src[0]), mulUn8(dst[1], src[1]), mulUn8(dst[2], src[2]), src[3]];
-    return blendNormal(dst, m, opacity);
+  // Layer blend modes, the same integer and double formulas as LibreSprite
+  // (doc/blend_funcs.cpp), including its quirks.
+  function hardLight(b, s) {
+    if (s < 128) return mulUn8(b, s << 1);
+    const s2 = (s << 1) - 255;
+    return b + s2 - mulUn8(b, s2);
   }
 
-  const BLENDERS = { normal: blendNormal, multiply: blendMultiply };
+  const CHANNEL = {
+    multiply: (b, s) => mulUn8(b, s),
+    screen: (b, s) => b + s - mulUn8(b, s),
+    overlay: (b, s) => hardLight(s, b),
+    darken: (b, s) => Math.min(b, s),
+    lighten: (b, s) => Math.max(b, s),
+    color_dodge: (b, s) => {
+      if (b === 0) return 0;
+      const t = 255 - s;
+      return b >= t ? 255 : Math.floor((b * 255 + Math.floor(t / 2)) / t);
+    },
+    color_burn: (b, s) => {
+      if (b === 255) return 255;
+      const t = 255 - b;
+      return t >= s ? 0 : 255 - Math.floor((t * 255 + Math.floor(s / 2)) / s);
+    },
+    hard_light: hardLight,
+    soft_light: (b, s) => {   // the same formula on both sides of 0.5
+      const fb = b / 255, fs = s / 255;
+      return Math.trunc((fb - (1 - 2 * fs) * fb * (1 - fb)) * 255 + 0.5);
+    },
+    difference: (b, s) => Math.abs(b - s),
+    exclusion: (b, s) => b + s - 2 * mulUn8(b, s),
+  };
+
+  const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const sat = c => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+
+  function setLum(c, l) {
+    const d = l - lum(c);
+    c[0] += d; c[1] += d; c[2] += d;
+    const L = lum(c), n = Math.min(c[0], c[1], c[2]), x = Math.max(c[0], c[1], c[2]);
+    if (n < 0) for (let k = 0; k < 3; ++k) c[k] = L + (((c[k] - L) * L) / (L - n));
+    if (x > 1) for (let k = 0; k < 3; ++k) c[k] = L + (((c[k] - L) * (1 - L)) / (x - L));
+  }
+
+  // MIN/MID/MAX in LibreSprite select variables: keep its tie rules.
+  function setSat(c, s) {
+    const gbMin = c[1] < c[2] ? 1 : 2, mn = c[0] < c[gbMin] ? 0 : gbMin;
+    const gbMax = c[1] > c[2] ? 1 : 2, mx = c[0] > c[gbMax] ? 0 : gbMax;
+    const md = c[0] > c[1] ? (c[1] > c[2] ? 1 : (c[0] > c[2] ? 2 : 0))
+                           : (c[1] > c[2] ? (c[2] > c[0] ? 2 : 0) : 1);
+    if (c[mx] > c[mn]) {
+      c[md] = ((c[md] - c[mn]) * s) / (c[mx] - c[mn]);
+      c[mx] = s;
+    } else {
+      c[md] = 0; c[mx] = 0;
+    }
+    c[mn] = 0;
+  }
+
+  function blendSource(mode, dst, src) {
+    if (CHANNEL[mode])
+      return [0, 1, 2].map(k => CHANNEL[mode](dst[k], src[k]) & 0xff);
+    const back = dst.slice(0, 3).map(v => v / 255), s = src.slice(0, 3).map(v => v / 255);
+    let c;
+    if (mode === 'hsl_hue') { c = s; setSat(c, sat(back)); setLum(c, lum(back)); }
+    else if (mode === 'hsl_saturation') { const l = lum(back); c = back; setSat(c, sat(s)); setLum(c, l); }
+    else if (mode === 'hsl_color') { c = s; setLum(c, lum(back)); }
+    else { c = back; setLum(c, lum(s)); }
+    return c.map(v => Math.trunc(255 * v) & 0xff);
+  }
+
+  const BLENDERS = { normal: blendNormal };
+  for (const mode of ['multiply', 'screen', 'overlay', 'darken', 'lighten', 'color_dodge',
+                      'color_burn', 'hard_light', 'soft_light', 'difference', 'exclusion',
+                      'hsl_hue', 'hsl_saturation', 'hsl_color', 'hsl_luminosity'])
+    BLENDERS[mode] = (dst, src, opacity) =>
+      blendNormal(dst, [...blendSource(mode, dst, src), src[3]], opacity);
 
   function layerVisible(model, index) {
     for (let i = index; i >= 0; i = model.layers[i].parent)

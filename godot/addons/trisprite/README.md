@@ -22,6 +22,7 @@ only Godot 4.2+ API (`ZIPReader`).
 | **Mesh 2D** | `MeshInstance2D` | one (`frame`) | Static vertex-colour mesh. No script at runtime. |
 | **Mesh 3D** | `MeshInstance3D` | one (`frame`) | XY plane, Y up, faces towards +Z. Unshaded, double-sided, sRGB vertex colours. |
 | **Raster 2D** | `AnimatedSprite2D` | all, tags as animations | Textures rendered at `raster_scale`, nearest filtering. Pixel for pixel the same as TriSprite's PNG export. |
+| **Dynamic 3D** | `TrixelCanvas3D` | all, with tags | Like Dynamic 2D, as a `MeshInstance3D` in the XY plane (as Mesh 3D). `cell_at` takes a local `Vector3`. |
 
 Options:
 - `centered`: origin at the canvas centre (else the top-left corner);
@@ -31,7 +32,7 @@ Options:
 - `frame`: the frame used by the mesh backends;
 - `autoplay`: tag played at start.
 
-## TrixelCanvas2D at runtime
+## TrixelCanvas2D and TrixelCanvas3D at runtime
 
 ```gdscript
 @onready var art: TrixelCanvas2D = $Hero
@@ -49,6 +50,9 @@ func _unhandled_input(event):
   signal.
 - Data: `frames` (RGBA bytes per frame), `durations`, `tags`, `cell_shape`,
   `vertical`, `cell_width`, `cell_height`.
+- The canvas meshes have triangles for every cell, also empty ones, so
+  `set_cell` changes only the colours of that cell in the GPU buffer
+  (`TrixelMesh.update_cell`). No mesh is rebuilt.
 
 ## Scripting without the importer
 
@@ -65,18 +69,21 @@ function takes it as an optional last argument; it defaults to `false`.
 
 ## Limits
 
-- Layer blend modes: normal and multiply. Other modes stop the import with a
-  message; merge or hide those layers in TriSprite.
-- The mesh backends use one frame; use Dynamic 2D or Raster 2D for animation.
-- `set_cell` rebuilds that frame's mesh before the next draw: about 9 ms for
-  64×64 trixels and 44 ms for 64×64 hexels.
+- All 16 layer blend modes are supported, with the same integer results as
+  TriSprite (checked against the PNG export of the `blend_modes` fixture).
+- The mesh backends use one frame; use a Dynamic or Raster backend for
+  animation.
+- Changing `frames`, `unit`, `vertical` or the size rebuilds the meshes.
+  Each frame's mesh is built the first time it is shown.
+- `TrixelCanvas3D` uses an alpha-blended material, because any cell can
+  become transparent. Use Mesh 3D for an opaque, static sprite.
 - The raster backend draws in GDScript at import time: about 0.2 s per
   64×64 trixel frame at scale 8, and 3 s per 64×64 hexel frame (1544×1787 px).
 
 ## Demo
 
 `godot/` is also a demo project. Open it in Godot (or run
-`godot --path godot`) to see all four backends side by side. You can paint
+`godot --path godot`) to see the backends side by side. You can paint
 triangles with the mouse; `examples/demo.gd` is the code.
 
 `examples/sphere.tscn` (`godot --path godot res://examples/sphere.tscn`)

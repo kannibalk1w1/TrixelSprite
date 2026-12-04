@@ -41,6 +41,7 @@ func _init() -> void:
 		_check_mesh_3d(name, doc, cells)
 		_check_canvas(name, doc)
 
+	_check_animation()
 	_check_backends(dir)
 	_check_rejections(dir)
 
@@ -151,11 +152,77 @@ func _check_canvas(name: String, doc: TrixelDocument) -> void:
 		changed += 1 if before[i] != canvas.frames[0][i] else 0
 	check(changed <= 4, name + ": set_cell changes one cell only")
 	canvas.free()
+	_check_canvas_3d(name, doc)
+
+
+func _check_canvas_3d(name: String, doc: TrixelDocument) -> void:
+	var canvas := TrixelCanvas3D.new()
+	canvas.cell_shape = doc.cell_shape
+	canvas.vertical = doc.vertical
+	canvas.cell_width = doc.width
+	canvas.cell_height = doc.height
+	canvas.frames = [doc.compose(0)]
+	var ok := true
+	for y in doc.height:
+		for x in doc.width:
+			var cen := Vector3.ZERO
+			var poly := canvas.cell_polygon(x, y)
+			for p in poly:
+				cen += p / poly.size()
+			if canvas.cell_at(cen) != Vector2i(x, y):
+				ok = false
+	check(ok, name + ": TrixelCanvas3D.cell_at finds every cell")
+	var mesh: ArrayMesh = canvas.mesh
+	var per := TrixelMesh.vertices_per_cell(doc.cell_shape)
+	check(mesh != null and mesh.surface_get_array_len(0) == doc.width * doc.height * per,
+			name + ": the 3D canvas mesh has fixed vertices for every cell")
+	var x := doc.width - 1
+	var y := doc.height / 2
+	var before: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	canvas.set_cell(x, y, Color8(9, 8, 7, 255))
+	check(canvas.mesh == mesh and canvas.get_cell(x, y) == Color8(9, 8, 7, 255), name + ": 3D set_cell keeps the mesh")
+	# The dummy renderer of --headless ignores buffer updates.
+	if DisplayServer.get_name() != "headless":
+		var after: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var first := (y * doc.width + x) * per
+		var gpu_ok := true
+		for v in after.size():
+			var expected: Color = Color8(9, 8, 7, 255) if v >= first and v < first + per else before[v]
+			if after[v].to_rgba32() != expected.to_rgba32():
+				gpu_ok = false
+		check(gpu_ok, name + ": set_cell changes exactly the vertices of its cell on the GPU")
+	canvas.free()
+
+
+# Playback order and finished signals, the same for both canvas nodes.
+func _check_animation() -> void:
+	var durations := PackedInt32Array([100, 100, 100, 100])
+	var tags := [{ "name": "f", "from": 1, "to": 3, "direction": "forward" },
+			{ "name": "r", "from": 0, "to": 2, "direction": "reverse" },
+			{ "name": "p", "from": 0, "to": 3, "direction": "pingpong" }]
+	var expected := { "f": [1, 2, 3, 1, 2, 3, 1], "r": [2, 1, 0, 2, 1, 0, 2], "p": [0, 1, 2, 3, 2, 1, 0] }
+	for t in expected:
+		var anim := TrixelAnimation.new()
+		var f := anim.start(tags, t, 4, durations)
+		var seen := [f]
+		var finished := []
+		for i in 6:
+			f = anim.update(0.1, f, 4, durations, finished)
+			seen.append(f)
+		check(seen == expected[t], "animation %s plays %s (got %s)" % [t, expected[t], seen])
+		# Forward and reverse wrap twice in 6 steps; ping-pong turns once (at 3).
+		var ends := 1 if t == "p" else 2
+		check(finished.size() == ends and finished[0] == t, "animation %s reports its end %d times" % [t, ends])
+	var anim := TrixelAnimation.new()
+	var f := anim.start(tags, "", 4, PackedInt32Array([100, 300, 100, 100]))
+	f = anim.update(0.25, f, 4, PackedInt32Array([100, 300, 100, 100]), [])
+	check(f == 1, "frame durations are used")
 
 
 func _check_backends(dir: String) -> void:
 	var doc := TrixelDocument.open(dir.path_join("animation.trixel"))
-	var expected := { 0: "TrixelCanvas2D", 1: "MeshInstance2D", 2: "MeshInstance3D", 3: "AnimatedSprite2D" }
+	var expected := { 0: "TrixelCanvas2D", 1: "MeshInstance2D", 2: "MeshInstance3D", 3: "AnimatedSprite2D",
+			4: "TrixelCanvas3D" }
 	for backend in expected:
 		var root := ImportPlugin.build_scene(doc, { "backend": backend }, "animation")
 		var cls := root.get_class()
@@ -176,8 +243,9 @@ func _check_backends(dir: String) -> void:
 				check(sf.has_animation(t["name"]) and sf.get_frame_count(t["name"]) == n, "raster: tag " + t["name"])
 			check(is_equal_approx(sf.get_frame_duration("default", 0) / sf.get_animation_speed("default"), doc.durations[0] / 1000.0),
 					"raster: frame duration")
-		if backend == 0:
-			check(root.frames.size() == doc.frame_count() and root.durations == doc.durations, "canvas keeps frames and durations")
+		if backend == 0 or backend == 4:
+			check(root.frames.size() == doc.frame_count() and root.durations == doc.durations,
+					"backend %d canvas keeps frames and durations" % backend)
 		if copy:
 			copy.free()
 		root.free()

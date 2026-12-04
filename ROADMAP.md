@@ -117,21 +117,23 @@ Order matters. Each item is a separate commit.
   colours), and OBJ with vertex colours. CLI and File menu. Checked with
   Godot 4.7's glTF importer.
 - ✅ Godot 4 importer (`godot/addons/trisprite`). It reads `.trixel`
-  directly, with four backends:
+  directly, with five backends:
   - Dynamic 2D (`TrixelCanvas2D`: animation, tags, `get_cell`/`set_cell`/
     `cell_at`);
   - Mesh 2D;
   - Mesh 3D;
-  - Raster 2D (`AnimatedSprite2D` with tags as animations).
+  - Raster 2D (`AnimatedSprite2D` with tags as animations);
+  - Dynamic 3D (`TrixelCanvas3D`: the Dynamic 2D features in 3D).
+  All 16 layer blend modes, the same pixel for pixel as the editor.
+  `set_cell` changes only the colours of one cell in the GPU buffer.
   Verified headless (180 checks, raster pixel-identical to the PNG
   export), with a real editor import, and on screen (Vulkan and OpenGL).
 - ✅ Vertical lattices (user request): trixels that point left/right with
   straight left and right canvas edges, and pointy-top hexels. Chosen per
   sprite in *New Sprite*; saved as `columns-v1` / `hex-pointy-v1`. Editor,
   tools, exports, reference decoder and Godot addon support it.
-- Open: animated 3D backend, more blend modes in the addon, faster
-  `set_cell` updates, a command that turns existing art into the other
-  orientation, Godot Asset Library packaging (M6).
+- Open: a command that turns existing art into the other orientation,
+  Godot Asset Library packaging (M6).
 
 ## M6 — Public release ⬜
 

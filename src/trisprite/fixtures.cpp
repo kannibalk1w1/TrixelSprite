@@ -10,6 +10,7 @@
 
 #include "trisprite/fixtures.h"
 
+#include "doc/blend_mode.h"
 #include "doc/cel.h"
 #include "doc/frame_tag.h"
 #include "doc/image.h"
@@ -207,6 +208,41 @@ std::vector<Fixture> make_fixtures()
         if (q == 0 || r == 0 || q == 6 || r == 3 || (q + r) % 3 == 0)
           put_pixel(img, q, r, rgba(40 + q*30, 220 - r*50, 120 + ((q+r)&1)*100, 255));
     list.push_back({ "hexels", "Hexel sprite 7x4: border, diagonal stripes, odd columns lower", std::move(s) });
+  }
+  {
+    // Every layer blend mode: row k of a mode layer covers row k of a
+    // varied base. Colors include gray and equal channels (HSL ties).
+    const int W = 24, H = 16;
+    auto s = blank(W, H);
+    static const color_t base[] = {
+      rgba(200, 120, 40, 255), rgba(30, 30, 30, 255), rgba(250, 250, 250, 255),
+      rgba(128, 128, 64, 255), rgba(0, 200, 200, 180), rgba(90, 10, 160, 255),
+      rgba(255, 0, 0, 255), rgba(17, 140, 140, 90), rgba(0, 0, 0, 0),
+      rgba(127, 128, 129, 255), rgba(64, 64, 64, 255), rgba(220, 220, 30, 255) };
+    static const color_t top[] = {
+      rgba(40, 160, 220, 255), rgba(128, 128, 128, 255), rgba(255, 255, 255, 255),
+      rgba(0, 0, 0, 255), rgba(250, 60, 60, 120), rgba(60, 200, 60, 255),
+      rgba(200, 200, 90, 255), rgba(10, 10, 250, 200), rgba(127, 127, 200, 255),
+      rgba(255, 128, 0, 0), rgba(90, 90, 90, 64), rgba(230, 40, 230, 255) };
+    Image* img = firstImage(s.get());
+    for (int y=0; y<H; ++y)
+      for (int x=0; x<W; ++x)
+        put_pixel(img, x, y, base[(x + 5*y) % 12]);
+    for (int m=1; m<=15; ++m) {
+      auto layer = new LayerImage(s.get());
+      layer->setName(blend_mode_to_string(BlendMode(m)));
+      layer->setBlendMode(BlendMode(m));
+      layer->setOpacity(m % 3 == 0 ? 160: 255);
+      s->folder()->addLayer(layer);
+      ImageRef row(Image::create(IMAGE_RGB, W, 1));
+      for (int x=0; x<W; ++x)
+        put_pixel(row.get(), x, 0, top[(x + m) % 12]);
+      auto cel = std::make_shared<Cel>(0, row);
+      cel->setPosition(0, m);
+      cel->setOpacity(m % 4 == 0 ? 200: 255);
+      layer->addCel(cel);
+    }
+    list.push_back({ "blend_modes", "Each layer blend mode on its own row, with layer and cel opacity", std::move(s) });
   }
   {
     // The iso_cubes cells with X and Y swapped, on a vertical lattice:

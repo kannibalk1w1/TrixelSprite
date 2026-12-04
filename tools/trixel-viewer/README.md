@@ -7,7 +7,7 @@ architectural check that the export holds the native data, not a picture.
 
 | File | Purpose |
 |------|---------|
-| `trixel.js` | Decoder library (browser global `Trixel`, or `require()` in Node). Geometry, hit test, compositing (normal and multiply, ported exactly from LibreSprite), rasteriser, mesh builder, OBJ writer, per-trixel editing. |
+| `trixel.js` | Decoder library (browser global `Trixel`, or `require()` in Node). Geometry, hit test, compositing (all 16 layer blend modes, ported exactly from LibreSprite), rasteriser, mesh builder, OBJ writer, per-trixel editing. |
 | `index.html` | Interactive viewer. Open it directly in a browser; it starts with a sample. |
 | `verify.cjs` | Cross-check against the C++ exports. Run by `ctest` as `trixel_viewer_verify`. |
 

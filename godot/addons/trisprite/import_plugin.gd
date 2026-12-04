@@ -7,10 +7,12 @@
 #   Mesh 3D     MeshInstance3D with one frame as a static mesh (XY plane).
 #   Raster 2D   AnimatedSprite2D: frames rendered to textures, tags as
 #               animations.
+#   Dynamic 3D  TrixelCanvas3D: like Dynamic 2D, as a MeshInstance3D in the
+#               XY plane (Y up).
 @tool
 extends EditorImportPlugin
 
-enum Backend { DYNAMIC_2D, MESH_2D, MESH_3D, RASTER_2D }
+enum Backend { DYNAMIC_2D, MESH_2D, MESH_3D, RASTER_2D, DYNAMIC_3D }
 
 
 func _get_importer_name() -> String:
@@ -56,7 +58,7 @@ func _can_import_threaded() -> bool:
 func _get_import_options(_path: String, _preset_index: int) -> Array[Dictionary]:
 	return [
 		{ "name": "backend", "default_value": Backend.DYNAMIC_2D,
-			"property_hint": PROPERTY_HINT_ENUM, "hint_string": "Dynamic 2D,Mesh 2D,Mesh 3D,Raster 2D" },
+			"property_hint": PROPERTY_HINT_ENUM, "hint_string": "Dynamic 2D,Mesh 2D,Mesh 3D,Raster 2D,Dynamic 3D" },
 		{ "name": "centered", "default_value": true },
 		{ "name": "unit_2d", "default_value": 8.0,
 			"property_hint": PROPERTY_HINT_RANGE, "hint_string": "0.01,256,0.01,or_greater" },
@@ -74,10 +76,10 @@ func _get_option_visibility(_path: String, option_name: StringName, options: Dic
 	var b: int = options.get("backend", Backend.DYNAMIC_2D)
 	match str(option_name):
 		"unit_2d": return b == Backend.DYNAMIC_2D or b == Backend.MESH_2D
-		"unit_3d": return b == Backend.MESH_3D
+		"unit_3d": return b == Backend.MESH_3D or b == Backend.DYNAMIC_3D
 		"raster_scale": return b == Backend.RASTER_2D
 		"frame": return b == Backend.MESH_2D or b == Backend.MESH_3D
-		"autoplay": return b == Backend.DYNAMIC_2D or b == Backend.RASTER_2D
+		"autoplay": return b == Backend.DYNAMIC_2D or b == Backend.RASTER_2D or b == Backend.DYNAMIC_3D
 	return true
 
 
@@ -140,21 +142,13 @@ static func build_scene(doc: TrixelDocument, options: Dictionary, name: String) 
 				else:
 					push_warning("TriSprite: %s has no tag \"%s\" (autoplay)" % [name, autoplay])
 			root = spr
+		Backend.DYNAMIC_3D:
+			var canvas := TrixelCanvas3D.new()
+			_setup_canvas(canvas, doc, composed, tags, centered, float(options.get("unit_3d", 0.05)), options, name)
+			root = canvas
 		_:
 			var canvas := TrixelCanvas2D.new()
-			canvas.cell_shape = doc.cell_shape
-			canvas.vertical = doc.vertical
-			canvas.cell_width = doc.width
-			canvas.cell_height = doc.height
-			canvas.frames = composed
-			canvas.durations = doc.durations
-			canvas.tags = tags
-			canvas.unit = float(options.get("unit_2d", 8.0))
-			canvas.centered = centered
-			canvas.autoplay = str(options.get("autoplay", ""))
-			if not canvas.autoplay.is_empty() and not doc.tags.any(func(t): return t["name"] == canvas.autoplay):
-				push_warning("TriSprite: %s has no tag \"%s\" (autoplay)" % [name, canvas.autoplay])
-			canvas.playing = doc.frame_count() > 1
+			_setup_canvas(canvas, doc, composed, tags, centered, float(options.get("unit_2d", 8.0)), options, name)
 			root = canvas
 
 	root.name = name.validate_node_name()
@@ -162,6 +156,24 @@ static func build_scene(doc: TrixelDocument, options: Dictionary, name: String) 
 	root.set_meta("trisprite_vertical", doc.vertical)
 	root.set_meta("trisprite_size", Vector2i(doc.width, doc.height))
 	return root
+
+
+## Shared setup of TrixelCanvas2D and TrixelCanvas3D.
+static func _setup_canvas(canvas: Node, doc: TrixelDocument, composed: Array[PackedByteArray],
+		tags: Array[Dictionary], centered: bool, unit: float, options: Dictionary, name: String) -> void:
+	canvas.cell_shape = doc.cell_shape
+	canvas.vertical = doc.vertical
+	canvas.cell_width = doc.width
+	canvas.cell_height = doc.height
+	canvas.frames = composed
+	canvas.durations = doc.durations
+	canvas.tags = tags
+	canvas.unit = unit
+	canvas.centered = centered
+	canvas.autoplay = str(options.get("autoplay", ""))
+	if not canvas.autoplay.is_empty() and not doc.tags.any(func(t): return t["name"] == canvas.autoplay):
+		push_warning("TriSprite: %s has no tag \"%s\" (autoplay)" % [name, canvas.autoplay])
+	canvas.playing = doc.frame_count() > 1
 
 
 ## Every frame rendered once; "default" plays all frames, and each tag is

@@ -38,10 +38,8 @@ signal animation_finished(tag: String)
 @export var autoplay := ""
 @export var playing := false
 
-var _meshes := {}         # frame -> ArrayMesh (or null when empty)
-var _time_left := 0.0
-var _tag := {}
-var _step := 1
+var _meshes := {}         # frame -> ArrayMesh with every cell (keep_empty)
+var _anim := TrixelAnimation.new()
 
 
 func _ready() -> void:
@@ -51,15 +49,7 @@ func _ready() -> void:
 
 ## Plays a tag by name, or all frames when the name is empty.
 func play(tag_name := "") -> void:
-	_tag = {}
-	for t in tags:
-		if t["name"] == tag_name:
-			_tag = t
-	if _tag.is_empty():
-		_tag = { "name": "", "from": 0, "to": max(frames.size() - 1, 0), "direction": "forward" }
-	_step = -1 if _tag["direction"] == "reverse" else 1
-	frame = _tag["to"] if _step < 0 else _tag["from"]
-	_time_left = _duration(frame)
+	frame = _anim.start(tags, tag_name, frames.size(), durations)
 	playing = true
 
 
@@ -70,30 +60,10 @@ func stop() -> void:
 func _process(delta: float) -> void:
 	if not playing or Engine.is_editor_hint() or frames.size() < 2:
 		return
-	_time_left -= delta
-	while _time_left <= 0.0:
-		_advance()
-		_time_left += _duration(frame)
-
-
-func _advance() -> void:
-	var a: int = _tag.get("from", 0)
-	var b: int = _tag.get("to", frames.size() - 1)
-	if a == b:
-		return
-	var next := frame + _step
-	if next > b or next < a:
-		if _tag.get("direction") == "pingpong":
-			_step = -_step
-			next = frame + _step
-		else:
-			next = a if _step > 0 else b
-		animation_finished.emit(_tag.get("name", ""))
-	frame = next
-
-
-func _duration(f: int) -> float:
-	return (durations[f] if f < durations.size() else 100) / 1000.0
+	var finished := []
+	frame = _anim.update(delta, frame, frames.size(), durations, finished)
+	for t in finished:
+		animation_finished.emit(t)
 
 
 # ----------------------------------------------------------------- cells
@@ -108,7 +78,8 @@ func get_cell(x: int, y: int, in_frame := -1) -> Color:
 	return Color8(b[o], b[o + 1], b[o + 2], b[o + 3])
 
 
-## Changes one cell. The mesh of that frame is rebuilt before the next draw.
+## Changes one cell. The mesh is not rebuilt: only the colors of the cell
+## are updated.
 func set_cell(x: int, y: int, color: Color, in_frame := -1) -> void:
 	var f := frame if in_frame < 0 else in_frame
 	if not _inside(x, y) or f >= frames.size():
@@ -117,8 +88,11 @@ func set_cell(x: int, y: int, color: Color, in_frame := -1) -> void:
 	var b: PackedByteArray = frames[f]
 	b[o] = color.r8; b[o + 1] = color.g8; b[o + 2] = color.b8; b[o + 3] = color.a8
 	frames[f] = b
-	_meshes.erase(f)
-	queue_redraw()
+	# Only the colors of this cell change in the GPU buffer.
+	if _meshes.has(f):
+		TrixelMesh.update_cell(_meshes[f], cell_shape, cell_width, x, y, color)
+	if f == frame:
+		queue_redraw()
 
 
 ## The cell under a local position, or (-1, -1) outside the canvas.
@@ -158,6 +132,6 @@ func _draw() -> void:
 	if frame >= frames.size():
 		return
 	if not _meshes.has(frame):
-		_meshes[frame] = TrixelMesh.build(cell_shape, cell_width, cell_height, frames[frame], unit, centered, false, vertical)
-	if _meshes[frame]:
-		draw_mesh(_meshes[frame], null)
+		_meshes[frame] = TrixelMesh.build(cell_shape, cell_width, cell_height, frames[frame],
+				unit, centered, false, vertical, true)
+	draw_mesh(_meshes[frame], null)
