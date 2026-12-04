@@ -25,6 +25,7 @@ endif()
 if(USE_SDL2_BACKEND)
   list(APPEND SHE_SOURCES
     sdl2/sdl2_display.cpp
+    sdl2/sdl2_main.cpp
     sdl2/sdl2_surface.cpp
     sdl2/she.cpp)
 endif()
