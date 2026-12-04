@@ -22,6 +22,16 @@ namespace app {
   doc::LatticeTransform canvas_lattice_transform(const doc::Sprite* sprite,
                                                  int angle, int mirror);
 
+  // Same, for a lattice and canvas size.
+  doc::LatticeTransform canvas_lattice_transform(const doc::Lattice& lattice, int w, int h,
+                                                 int angle, int mirror);
+
+  // Turns a whole trixel or hexel sprite by 90 degrees. The result uses
+  // the other lattice orientation (horizontal <-> vertical), so no cell
+  // is resampled. One undoable transaction. Returns false when nothing
+  // was done.
+  bool rotate_lattice_sprite_90(Context* context, bool clockwise);
+
   // Applies a lattice transform to the cels of a trixel or hexel sprite
   // in one undoable transaction. Each shared (linked) cel data is
   // changed once. Normal cels may grow or move outside the canvas, so

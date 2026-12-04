@@ -58,9 +58,15 @@ Editing:
   eraser defaults to an 8-cell brush.
 - Selection marching ants follow cell edges. Layer edges and transform
   handles still use cell bounding boxes.
-- Flip and rotate (180°, ±60°, ±120°) use exact lattice transforms. 90°
-  rotation, Sprite Size, Edit › Shift (wrap) and the transform scale/rotate
-  handles stay disabled for trixel and hexel sprites.
+- Flip and rotate (180°, ±60°, ±120°) use exact lattice transforms. Rotate
+  Canvas 90° turns the whole sprite into the other lattice orientation
+  (horizontal ↔ vertical). Rotating a cel or range by 90°, Sprite Size,
+  Edit › Shift (wrap) and the transform scale/rotate handles stay disabled
+  for trixel and hexel sprites.
+- Rotate Canvas 90° on a canvas that is not symmetric about a vertex moves
+  the art by one cell; some cells go past the canvas edge (kept on normal
+  layers, removed from the background after a confirmation). Four turns
+  give back the original exactly.
 - Flipping or rotating a selected area is not supported yet (the commands
   are disabled while a selection is visible). Rotations about triangle
   centroids or edge midpoints are not offered yet.
@@ -89,8 +95,9 @@ UI:
 - The checkerboard background is computed in cell space, so tiles are
   N × N cells.
 - The lattice orientation (horizontal or vertical) is chosen in *New
-  Sprite* and cannot be changed later. There is no command yet that turns
-  existing art into the other orientation, and no hexagonal canvas mask.
+  Sprite*. Rotate Canvas 90° changes it by turning the art; there is no
+  command that changes the orientation without turning the art (that
+  cannot be exact), and no hexagonal canvas mask.
 - Vertical sprites render about 2 ms slower per full-HD redraw than
   horizontal ones (the rasteriser swaps the image). Normal editing only
   redraws small areas.

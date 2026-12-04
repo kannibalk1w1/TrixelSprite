@@ -151,6 +151,7 @@ add_library(app-lib
   cmd/set_palette.cpp
   cmd/set_pixel.cpp
   cmd/set_pixel_format.cpp
+  cmd/set_lattice_orientation.cpp
   cmd/set_sprite_size.cpp
   cmd/set_total_frames.cpp
   cmd/set_transparent_color.cpp

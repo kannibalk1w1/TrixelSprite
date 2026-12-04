@@ -182,7 +182,7 @@ std::vector<CommandParamInfo> RotateCommand::onDescribeParams() const
 {
   return {
     {"target", "mask rotates the selection; default rotates the sprite.", false, ""},
-    {"angle", "Rotation angle in degrees: 90, 180 or -90; trixel and hexel sprites use multiples of 60.", false, ""},
+    {"angle", "Rotation angle in degrees: 90, 180 or -90; trixel and hexel sprites use multiples of 60, or 90 and -90 for the whole sprite (this switches the lattice orientation).", false, ""},
   };
 }
 
@@ -195,8 +195,12 @@ bool RotateCommand::onEnabled(Context* context)
     // supported yet.
     if (square && m_angle % 90 != 0)
       return false;
-    if (!square && (m_angle % 60 != 0 ||
-                    (m_flipMask && context->activeDocument()->isMaskVisible())))
+    // A whole trixel/hexel sprite also turns by 90 degrees: it then
+    // uses the other lattice orientation.
+    const bool quarter = (!square && !m_flipMask && m_angle % 180 != 0 && m_angle % 90 == 0);
+    if (!square && !quarter &&
+        (m_angle % 60 != 0 ||
+         (m_flipMask && context->activeDocument()->isMaskVisible())))
       return false;
   }
 
@@ -230,6 +234,10 @@ static doc::CelList lattice_target_cels(Context* context, bool wholeSprite)
 void RotateCommand::onExecute(Context* context)
 {
   if (context->activeDocument() && !context->activeDocument()->sprite()->isSquare()) {
+    if (m_angle % 180 != 0 && m_angle % 90 == 0) {
+      rotate_lattice_sprite_90(context, ((m_angle % 360) + 360) % 360 == 90);
+      return;
+    }
     transform_lattice_cels(
       context, lattice_target_cels(context, !m_flipMask),
       canvas_lattice_transform(context->activeDocument()->sprite(), m_angle, 0),

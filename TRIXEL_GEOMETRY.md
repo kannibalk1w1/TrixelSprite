@@ -310,3 +310,10 @@ lattice exactly, so every rule of §1–8 applies after the swap:
   buffer and swaps the pixels back. A vertical sprite with swapped cells is
   therefore the transposed image of the horizontal sprite, pixel for pixel
   (tested on the `columns_iso_cubes` and `hexels_pointy` fixtures).
+- Turning a sprite by 90 degrees (Sprite › Rotate Canvas › 90 CW/CCW) gives
+  the other orientation. A clockwise turn is the swap followed by a
+  left-right mirror in the new lattice; counter-clockwise uses a
+  top-bottom mirror. The mirror is about the vertex near the canvas centre
+  (`canvas_center`). When the canvas is not symmetric about a vertex, the
+  art moves by one cell and some cells go past the canvas edge. Normal
+  layers keep them; background layers lose them after a confirmation.

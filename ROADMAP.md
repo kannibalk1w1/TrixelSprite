@@ -132,8 +132,9 @@ Order matters. Each item is a separate commit.
   straight left and right canvas edges, and pointy-top hexels. Chosen per
   sprite in *New Sprite*; saved as `columns-v1` / `hex-pointy-v1`. Editor,
   tools, exports, reference decoder and Godot addon support it.
-- Open: a command that turns existing art into the other orientation,
-  Godot Asset Library packaging (M6).
+- ✅ Rotate Canvas 90° on trixel/hexel sprites turns the art into the other
+  lattice orientation (exact, undoable).
+- Open: Godot Asset Library packaging (M6).
 
 ## M6 — Public release ⬜
 

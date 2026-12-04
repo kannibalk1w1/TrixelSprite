@@ -16,7 +16,8 @@ Conventional pixel sprites keep working as in LibreSprite.
   left/right and have straight left and right canvas edges; vertical
   hexels are pointy-top);
 - draw with edge-connected strokes, lattice brushes, flood fill, selections,
-  symmetry (mirror, 3× and 6× rotation), and flip/rotate by 60° steps;
+  symmetry (mirror, 3× and 6× rotation), and flip/rotate by 60° steps
+  (a 90° canvas rotation switches between horizontal and vertical);
 - save and reopen losslessly as `.trixel`;
 - export rendered PNGs at any scale, sprite sheets, engine-independent cell
   JSON, SVG, and meshes as glTF/GLB or OBJ (*File › Export …*).

@@ -16,6 +16,22 @@
 
 namespace doc {
 
+// Next layer in tree order. Unlike Layer::getNext(), it also goes into
+// folders, so cels of layers in folders are included.
+static Layer* next_layer(Layer* layer)
+{
+  if (layer->isFolder()) {
+    auto folder = static_cast<LayerFolder*>(layer);
+    if (folder->getLayerBegin() != folder->getLayerEnd())
+      return *folder->getLayerBegin();
+  }
+  for (; layer; layer = layer->parent()) {
+    if (Layer* next = layer->getNext())
+      return next;
+  }
+  return nullptr;
+}
+
 CelsRange::CelsRange(const Sprite* sprite,
   frame_t first, frame_t last, Flags flags)
   : m_begin(sprite, first, last, flags)
@@ -43,7 +59,7 @@ CelsRange::iterator::iterator(const Sprite* sprite, frame_t first, frame_t last,
         break;
       m_cel = nullptr;
     }
-    layer = layer->getNext();
+    layer = next_layer(layer);
   }
   if (m_cel && flags == CelsRange::UNIQUE)
     m_visited.insert(m_cel->data()->id());
@@ -75,7 +91,7 @@ CelsRange::iterator& CelsRange::iterator::operator++()
           break;
       }
     }
-    layer = layer->getNext();
+    layer = next_layer(layer);
     first = m_first;
   }
   return *this;

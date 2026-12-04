@@ -3,6 +3,39 @@
 Newest entries first. Each entry records what was done, what was verified and
 what is still an assumption.
 
+## 2026-12-04 — Rotate Canvas 90° switches the lattice orientation
+
+- Turning a horizontal lattice by 90° gives the vertical lattice exactly,
+  so this is the conversion command for existing art. *Sprite › Rotate
+  Canvas › 90 CW / 90 CCW* (and the `Rotate` command with angle ±90) are
+  enabled for whole trixel/hexel sprites. `rotate_lattice_sprite_90()`
+  swaps each cel (image and position), then mirrors it in the new lattice
+  with the existing `transform_cells_image` (TRIXEL_GEOMETRY.md §9). One
+  transaction: canvas size, new `cmd::SetLatticeOrientation`, cel images
+  and positions; the selection is removed.
+- **Fixed a crash and a silent error with layers in folders.** `CelsRange`
+  (used by `Sprite::cels()`, `uniqueCels()`, `getImageRef()` and
+  `replaceImage()`) used `Layer::getNext()`, which never goes into folders.
+  Whole-sprite lattice flips and rotations left folder cels in place, and
+  replacing their images crashed. `CelsRange` now walks the layer tree.
+  This upstream iterator is also used by other upstream code (remap, image
+  lists), which now also sees cels in folders.
+
+Verified (scripted with `libresprite -b --script`, on 9 lattice fixtures,
+horizontal and vertical, trixels and hexels, odd and even sizes):
+- 4 × CW and CW then CCW give PNG exports byte-identical to the original.
+- Undo restores the original (also the lattice name); redo gives the
+  rotated sprite again.
+- Direction: each result matches the original PNG turned the same way
+  (100% where the canvas is symmetric, 96% with a one-cell shift
+  otherwise), and does not match the other direction.
+- `layers` fixture: the cel in a folder now turns with the rest (a crash
+  before the `CelsRange` fix).
+- Editor on screen (Xvfb): the rotated iso-cube sprite shows as a
+  vertical lattice with a matching grid.
+- ctest: 39 pass, the same 11 upstream tests do not build. The upstream
+  `CelsRange` tests (`sprite_tests`) are among those that do not build.
+
 ## 2026-12-04 — M5 finished in the Godot addon
 
 - Blend modes: all 16 LibreSprite modes in `TrixelDocument.compose()` and in
