@@ -17,7 +17,8 @@ function(find_tests dir dependencies)
   foreach(testsourcefile ${tests})
     get_filename_component(testname ${testsourcefile} NAME_WE)
 
-    add_executable(${testname} ${testsourcefile})
+    add_executable(${testname} ${testsourcefile}
+      ${CMAKE_SOURCE_DIR}/src/tests/she_log_stub.cpp)
     add_test(NAME ${testname} COMMAND ${testname})
 
     if(MSVC)
