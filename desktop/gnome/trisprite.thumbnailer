@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=trisprite-thumbnailer
+Exec=trisprite-thumbnailer %i %o %s
+MimeType=image/x-aseprite;application/x-trixel;

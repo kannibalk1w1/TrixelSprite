@@ -20,7 +20,7 @@ Go to *Edit/Preferences/Theme*, you can see there are 2 paths at the top of the 
 
 *or linux:*
 
-> -- /home/<your-username>/.config/libresprite/data/skins/ --
+> -- /home/<your-username>/.config/trisprite/data/skins/ --
 
 > -- /tmp/.mount_LibreShxiPnk/usr/bin/data/skins/ -- (You should need be root user to modify this directory)
 

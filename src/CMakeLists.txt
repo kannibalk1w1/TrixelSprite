@@ -118,6 +118,9 @@ add_executable(libresprite WIN32
   ${win32_resources}
   ${x11_resources})
 
+# The target keeps its upstream name; the program is "trisprite".
+set_target_properties(libresprite PROPERTIES OUTPUT_NAME trisprite)
+
 target_link_libraries(libresprite ${KEEP_INJECTIONS_BEGIN}
   app-lib
   base-lib
@@ -151,7 +154,7 @@ install(TARGETS libresprite
   RUNTIME DESTINATION bin)
 
 install(DIRECTORY ../data
-  DESTINATION share/libresprite)
+  DESTINATION share/trisprite)
 else()
   add_custom_target(libresprite DEPENDS app-lib)
 endif()

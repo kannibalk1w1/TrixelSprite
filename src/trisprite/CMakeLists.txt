@@ -23,3 +23,4 @@ target_link_libraries(trisprite-lib
 # Command line tool: export, render and inspect .trixel files.
 add_executable(trisprite-cli cli/main.cpp)
 target_link_libraries(trisprite-cli trisprite-lib ${ZLIB_LIBRARIES} ${PLATFORM_LIBS})
+install(TARGETS trisprite-cli RUNTIME DESTINATION bin)

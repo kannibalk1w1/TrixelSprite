@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop">
+	<id>io.github.kannibalk1w1.trisprite</id>
+	<metadata_license>CC0-1.0</metadata_license>
+	<project_license>GPL-2.0</project_license>
+	<name>TriSprite</name>
+	<summary>Trixel and hexel art editor</summary>
+	<description>
+		<p>TriSprite is an editor for art made of triangles (trixels) and hexagons (hexels) instead of square pixels. It is based on LibreSprite.</p>
+		<ul>
+		<li>Native trixel and hexel canvases, horizontal or vertical</li>
+		<li>Edge-connected strokes, lattice brushes, flood fill and symmetry</li>
+		<li>Layers, frames, tags and onion skinning</li>
+		<li>Lossless .trixel files with a documented format</li>
+		<li>PNG, sprite sheet, SVG, glTF/GLB, OBJ and cell JSON export</li>
+		<li>A Godot 4 importer addon</li>
+		</ul>
+	</description>
+	<url type="homepage">https://github.com/kannibalk1w1/TrixelSprite</url>
+	<url type="bugtracker">https://github.com/kannibalk1w1/TrixelSprite/issues/</url>
+	<url type="vcs-browser">https://github.com/kannibalk1w1/TrixelSprite/</url>
+	<launchable type="desktop-id">trisprite.desktop</launchable>
+	<releases>
+		<release date="2026-12-04" version="0.1-dev" />
+	</releases>
+	<provides>
+		<binary>trisprite</binary>
+		<binary>trisprite-cli</binary>
+	</provides>
+	<keywords>
+		<keyword>drawing</keyword>
+		<keyword translate="no">sprite</keyword>
+		<keyword translate="no">sprites</keyword>
+		<keyword translate="no">spriting</keyword>
+		<keyword translate="no">trixel</keyword>
+		<keyword translate="no">hexel</keyword>
+		<keyword>pixel-art</keyword>
+		<keyword>animation</keyword>
+		<keyword>graphics</keyword>
+		<keyword>pixel-editor</keyword>
+	</keywords>
+	<screenshots>
+		<screenshot type="default">
+			<image>https://raw.githubusercontent.com/kannibalk1w1/TrixelSprite/master/docs/trisprite/m1-trixel-canvas.png</image>
+			<caption>The canvas</caption>
+		</screenshot>
+	</screenshots>
+	<content_rating type="oars-1.1" />
+</component>

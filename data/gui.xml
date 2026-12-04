@@ -841,18 +841,18 @@
       <menu text="&amp;Help">
         <item command="Launch" text="Readme">
           <param name="type" value="url" />
-          <param name="path" value="https://github.com/LibreSprite/LibreSprite#readme" />
+          <param name="path" value="/#readme" />
+        </item>
+        <item command="Launch" text="Trixel Geometry">
+          <param name="type" value="url" />
+          <param name="path" value="/blob/master/TRIXEL_GEOMETRY.md" />
         </item>
         <separator />
-        <item command="Launch" text="Quick &amp;Reference">
+        <item command="Launch" text="LibreSprite Quick &amp;Reference">
           <param name="type" value="url" />
           <param name="path" value="https://github.com/LibreSprite/libresprite.github.io/wiki/Know-your-workspace" />
         </item>
-        <item command="Launch" text="Documentation">
-          <param name="type" value="url" />
-          <param name="path" value="https://github.com/LibreSprite/libresprite.github.io/wiki" />
-        </item>
-        <item command="Launch" text="Tutorial">
+        <item command="Launch" text="LibreSprite Documentation">
           <param name="type" value="url" />
           <param name="path" value="https://github.com/LibreSprite/libresprite.github.io/wiki" />
         </item>
@@ -861,11 +861,11 @@
           <param name="type" value="url" />
           <param name="path" value="/releases/" />
         </item>
-        <separator />
-        <item command="Launch" text="&amp;Donate">
+        <item command="Launch" text="Support &amp;LibreSprite">
           <param name="type" value="url" />
           <param name="path" value="https://liberapay.com/LibreSprite" />
         </item>
+        <separator />
         <item command="About" text="&amp;About" />
       </menu>
     </menu>

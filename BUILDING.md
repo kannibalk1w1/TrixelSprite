@@ -58,7 +58,7 @@ PKG_CONFIG_PATH=$PWD/_deps/prefix/lib/pkgconfig \
 cmake -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_TESTS=ON \
   -DCMAKE_PREFIX_PATH=$PWD/_deps/prefix \
   -DCMAKE_BUILD_RPATH=$PWD/_deps/prefix/lib ..
-ninja libresprite             # the editor: build/bin/libresprite
+ninja libresprite             # the editor: build/bin/trisprite (CMake target "libresprite")
 ```
 
 Omit `PKG_CONFIG_PATH`, `CMAKE_PREFIX_PATH` and `CMAKE_BUILD_RPATH` if the
@@ -81,7 +81,7 @@ binaries that do not compile or link on unmodified upstream `master`
 
 ```sh
 Xvfb :99 -screen 0 1280x800x24 &
-DISPLAY=:99 HOME=/tmp/trisprite-home ./bin/libresprite
+DISPLAY=:99 HOME=/tmp/trisprite-home ./bin/trisprite
 ```
 
 A separate `HOME` keeps your real LibreSprite preferences untouched. On
@@ -93,8 +93,8 @@ file permissions; cancelling them is fine for testing.
 Set `TRISPRITE_PROFILE` to measure where time goes while you work:
 
 ```sh
-TRISPRITE_PROFILE=1 ./build/bin/libresprite 2> profile.log      # Linux/macOS (stderr)
-TRISPRITE_PROFILE=/path/to/profile.log ./build/bin/libresprite  # any OS (appends to a file)
+TRISPRITE_PROFILE=1 ./buil./bin/trisprite 2> profile.log      # Linux/macOS (stderr)
+TRISPRITE_PROFILE=/path/to/profile.log ./buil./bin/trisprite  # any OS (appends to a file)
 ```
 
 At startup it logs the SDL video driver and renderer, and the window size

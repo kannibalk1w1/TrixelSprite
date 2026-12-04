@@ -23,19 +23,21 @@
 #endif
 
 // General information
-#define PACKAGE "LibreSprite"
+#define PACKAGE "TriSprite"
 #define COMMIT  "local build"
 #ifndef RELEASE_TAG
-    #define VERSION "1.3-dev (" COMMIT ")"
+    #define VERSION "0.1-dev (" COMMIT ")"
 #else
     #define VERSION RELEASE_VERSION
 #endif
 #define PACKAGE_AND_VERSION PACKAGE " " VERSION
 
-#define WEBSITE                 "https://github.com/LibreSprite/LibreSprite/"
+#define WEBSITE                 "https://github.com/kannibalk1w1/TrixelSprite/"
 #define WEBSITE_DOWNLOAD        WEBSITE "releases/"
-#define WEBSITE_CONTRIBUTORS    WEBSITE "graphs/contributors/"
-#define COPYRIGHT               "Copyright (C) 2001-2016 David Capello, 2016-2024 LibreSprite contributors"
+// TriSprite is based on LibreSprite: its contributors are credited in About.
+#define WEBSITE_UPSTREAM        "https://github.com/LibreSprite/LibreSprite/"
+#define WEBSITE_CONTRIBUTORS    WEBSITE_UPSTREAM "graphs/contributors/"
+#define COPYRIGHT               "Copyright (C) 2001-2016 David Capello, 2016-2024 LibreSprite contributors, 2026 TriSprite contributors"
 
 #include "base/base.h"
 #include "base/debug.h"

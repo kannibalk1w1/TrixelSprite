@@ -1,0 +1,25 @@
+#!/usr/bin/sh
+
+# TriSprite Desktop Integration Module (based on the LibreSprite one)
+# Copyright (C) 2016  Gabriel Rauter
+#
+# Licensed under the the MIT License (https://opensource.org/licenses/MIT).
+
+# .trixel files use trisprite-cli; other formats use trisprite in batch mode.
+if [ $# -ge 2 -a $# -lt 4 ]; then
+  tmp=$(mktemp -d) || exit 1
+  out="$tmp/thumb.png"
+  case "$1" in
+    *.trixel)
+      trisprite-cli export-png "$1" "$out" --scale 4 >/dev/null ;;
+    *)
+      if [ $# -eq 2 ]; then
+        trisprite -b --frame-range "0,0" "$1" --sheet "$out"
+      else
+        trisprite -b --frame-range "0,0" "$1" --shrink-to "$3,$3" --sheet "$out"
+      fi ;;
+  esac
+  mkdir -p "$(dirname "$2")"; mv "$out" "$2"; rmdir "$tmp"
+else
+  echo "Parameters for the trisprite thumbnailer are: inputfile outputfile [size]"
+fi

@@ -47,7 +47,7 @@ namespace app {
     //   %AppData% location
     // For Unix-like platforms:
     // - The filename will be in $XDG_CONFIG_HOME/libresprite/
-    // or if $XDG_CONFIG_HOME is not defined, $HOME/.config/libresprite/
+    // or if $XDG_CONFIG_HOME is not defined, $HOME/.config/trisprite/
     void includeUserDir(const char* filename);
 
     void includeDesktopDir(const char* filename);

@@ -8,7 +8,7 @@
 
 if(UNIX AND NOT APPLE)
   # Desktop shortcut
-  install(FILES libresprite.desktop
+  install(FILES trisprite.desktop
           DESTINATION share/applications)
 
   # Icons
@@ -16,15 +16,15 @@ if(UNIX AND NOT APPLE)
           DESTINATION share)
 
   # Package gallery integration
-  install(FILES io.github.libresprite.libresprite.metainfo.xml
+  install(FILES io.github.kannibalk1w1.trisprite.metainfo.xml
           DESTINATION share/metainfo)
 
   # GNOME Thumbnailer
-  install(FILES mime/aseprite.xml
+  install(FILES mime/aseprite.xml mime/trixel.xml
           DESTINATION share/mime/packages)
-  install(PROGRAMS libresprite-thumbnailer
+  install(PROGRAMS trisprite-thumbnailer
           DESTINATION bin)
-  install(FILES gnome/libresprite.thumbnailer
+  install(FILES gnome/trisprite.thumbnailer
           DESTINATION share/thumbnailers)
 
   # Qt Thumbnailer

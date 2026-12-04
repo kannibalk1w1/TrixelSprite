@@ -52,8 +52,9 @@ void AboutCommand::onExecute(Context* context)
   Grid* grid = new Grid(2, false);
   Label* title = new Label(PACKAGE_AND_VERSION);
   title->setI18N();
-  Label* subtitle = new Label("Animated sprite editor & pixel art tool");
+  Label* subtitle = new Label("Trixel and hexel art editor");
   subtitle->setI18N();
+  Label* basedOn = new LinkLabel(WEBSITE_UPSTREAM, "Based on LibreSprite (GPLv2), which is based on Aseprite 1.1");
   Separator* authors_separator1 = new Separator("Authors:", HORIZONTAL | TOP);
   authors_separator1->setI18N();
   Separator* authors_separator2 = new Separator("", HORIZONTAL);
@@ -66,7 +67,7 @@ void AboutCommand::onExecute(Context* context)
   author2->setI18N();
   Label *author2_desc = new Label("- Default skin & graphics introduced in v0.8");
   author2_desc->setI18N();
-  Label *author3 = new LinkLabel(WEBSITE_CONTRIBUTORS, "Contributors");
+  Label *author3 = new LinkLabel(WEBSITE_CONTRIBUTORS, "LibreSprite contributors");
   author3->setI18N();
   Box* bottom_box1 = new Box(HORIZONTAL);
   Box* bottom_box2 = new Box(HORIZONTAL);
@@ -78,6 +79,7 @@ void AboutCommand::onExecute(Context* context)
 
   grid->addChildInCell(title, 2, 1, 0);
   grid->addChildInCell(subtitle, 2, 1, 0);
+  grid->addChildInCell(basedOn, 2, 1, 0);
   grid->addChildInCell(authors_separator1, 2, 1, 0);
   grid->addChildInCell(author1, 1, 1, 0);
   grid->addChildInCell(author1_desc, 1, 1, 0);

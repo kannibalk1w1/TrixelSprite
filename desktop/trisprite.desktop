@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=TriSprite
+GenericName=Trixel Art Editor
+Comment=Trixel and hexel art editor, based on LibreSprite
+Icon=trisprite
+Categories=Graphics;2DGraphics;RasterGraphics;
+Exec=trisprite %U
+TryExec=trisprite
+Terminal=false
+StartupNotify=false
+StartupWMClass=trisprite
+MimeType=application/x-trixel;image/bmp;image/gif;image/jpeg;image/png;image/x-pcx;image/x-tga;image/vnd.microsoft.icon;video/x-flic;image/webp;image/x-aseprite;

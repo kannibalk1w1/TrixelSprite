@@ -1,5 +1,5 @@
-allegro_icon ICON data/icons/ase.ico
-0 ICON data/icons/ase.ico
+allegro_icon ICON data/icons/trisprite.ico
+0 ICON data/icons/trisprite.ico
 1 ICON data/icons/doc.ico
 
 1 VERSIONINFO
@@ -19,13 +19,13 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "Comments", "https://github.com/LibreSprite/LibreSprite"
-            VALUE "FileDescription", "LibreSprite - Animated sprites editor & pixel art tool"
+            VALUE "Comments", "TriSprite, based on LibreSprite (https://github.com/LibreSprite/LibreSprite)"
+            VALUE "FileDescription", "TriSprite - Trixel and hexel art editor"
             VALUE "FileVersion", "1,0,0,0"
-            VALUE "InternalName", "libresprite"
-            VALUE "LegalCopyright", "Copyright (C) 2001-2016 by David Capello, 2016-2023 LibreSprite contributors"
-            VALUE "OriginalFilename", "libresprite.exe"
-            VALUE "ProductName", "LIBRESPRITE"
+            VALUE "InternalName", "trisprite"
+            VALUE "LegalCopyright", "Copyright (C) 2001-2016 by David Capello, 2016-2023 LibreSprite contributors, 2026 TriSprite contributors"
+            VALUE "OriginalFilename", "trisprite.exe"
+            VALUE "ProductName", "TriSprite"
             VALUE "ProductVersion", "1,1,0,0"
         END
     END
