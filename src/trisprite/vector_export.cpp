@@ -385,7 +385,7 @@ std::string export_gltf(const Sprite* sprite, frame_t frame, bool binary, const 
       clear_image(img.get(), 0);
       for (size_t k=0; k<palette.size(); ++k)
         put_pixel(img.get(), int(k % texW), int(k / texW), palette[k]);
-      const std::vector<uint8_t> png = encode_png(img.get());
+      const std::vector<uint8_t> png = encode_png(img.get(), true);   // same bytes with any zlib
       imgView = addView(png.data(), png.size(), 0);
     }
   }

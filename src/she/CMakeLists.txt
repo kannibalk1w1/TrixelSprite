@@ -68,6 +68,13 @@ target_link_libraries(she
   base-lib
   ${FREETYPE_LIBRARIES})
 
+# she calls X11 functions itself (for example XInput for tablets). Link
+# them here, so they come after she on the link line (needed with
+# --as-needed, the default on Ubuntu).
+if(UNIX AND NOT APPLE AND NOT BEOS)
+  target_link_libraries(she ${PLATFORM_LIBS})
+endif()
+
 if(USE_SDL2_BACKEND)
   target_link_libraries(she ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
   target_compile_options(she PUBLIC ${SDL2_CFLAGS_OTHER})

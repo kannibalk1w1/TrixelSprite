@@ -247,7 +247,7 @@ SpriteSheet render_sheet(const Sprite* sprite, int scale, int columns,
   return sheet;
 }
 
-std::vector<uint8_t> encode_png(const Image* image)
+std::vector<uint8_t> encode_png(const Image* image, bool stored)
 {
   if (image->pixelFormat() != IMAGE_RGB)
     throw std::runtime_error("encode_png needs an RGB image");
@@ -273,6 +273,10 @@ std::vector<uint8_t> encode_png(const Image* image)
   png_set_IHDR(png, info, image->width(), image->height(), 8,
                PNG_COLOR_TYPE_RGB_ALPHA, PNG_INTERLACE_NONE,
                PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
+  if (stored) {
+    png_set_compression_level(png, 0);
+    png_set_filter(png, PNG_FILTER_TYPE_BASE, PNG_FILTER_NONE);
+  }
   png_write_info(png, info);
 
   std::vector<uint8_t> row(size_t(image->width()) * 4);

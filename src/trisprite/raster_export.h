@@ -58,7 +58,9 @@ namespace trisprite {
                            const std::string& imageName);
 
   // Encodes an IMAGE_RGB image as an 8-bit RGBA PNG. Throws on error.
-  std::vector<uint8_t> encode_png(const doc::Image* image);
+  // stored: no compression and no filters, so the bytes do not depend
+  // on the zlib build (for small images embedded in other files).
+  std::vector<uint8_t> encode_png(const doc::Image* image, bool stored = false);
 
   // Writes an IMAGE_RGB image as an 8-bit RGBA PNG. Throws on error.
   void write_png(const doc::Image* image, const std::string& filename);
