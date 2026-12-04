@@ -73,7 +73,7 @@ ctest                         # runs them
 ./bin/trixel_raster_tests     # projection and rasteriser tests
 ```
 
-Expected result today: 39 of 50 pass. The 11 failures are upstream test
+Expected result today: 40 of 50 pass. The 10 failures are upstream test
 binaries that do not compile or link on unmodified upstream `master`
 (KNOWN_ISSUES.md; CI skips exactly these). All TriSprite tests pass.
 Also run `node tools/trixel-viewer/verify.cjs tests/fixtures` and the
@@ -139,7 +139,7 @@ Not run on a Windows machine by hand yet.
 `.github/workflows/trisprite.yml` runs on every push to `master`, on `v*`
 tags and by hand (*Run workflow*):
 
-- Linux (Ubuntu 24.04): build, C++ tests (all but the 11 known broken
+- Linux (Ubuntu 24.04): build, C++ tests (all but the 10 known broken
   upstream ones), fixture and example text outputs, `verify.cjs`, Godot
   addon tests (headless Godot 4.7.1), packages, and a package smoke test.
 - Windows (MSYS2 UCRT64): build, `trisprite-cli` smoke test, zip; the

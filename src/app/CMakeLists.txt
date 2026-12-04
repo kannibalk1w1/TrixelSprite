@@ -504,3 +504,10 @@ endif()
 # its compile definitions (CPPHTTPLIB_OPENSSL_SUPPORT) match httplib.cpp.
 target_link_libraries(app-lib PRIVATE httplib)
 target_link_libraries(app-lib PUBLIC trisprite-lib)
+# The other libraries app-lib uses, so that tests that link app-lib
+# (without --whole-archive, as the editor does) link too.
+target_link_libraries(app-lib PUBLIC
+  cfg-lib clip css-lib doc-lib filters-lib fixmath-lib flic-lib gfx-lib
+  render-lib she ui-lib undo delta base-lib
+  ${LibArchive_LIBRARY} ${TINYXML2_LIBRARY} ${JPEG_LIBRARIES} ${GIF_LIBRARIES}
+  ${PNG_LIBRARIES} ${WEBP_LIBRARIES} ${ZLIB_LIBRARIES})

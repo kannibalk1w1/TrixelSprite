@@ -15,7 +15,7 @@ env:
   GODOT_VERSION: 4.7.1
   # Upstream test programs that do not build on upstream master either
   # (KNOWN_ISSUES.md). Every other test must build and pass.
-  KNOWN_BROKEN_TESTS: "^(accelerator_ui_tests|color_tests|document_api_tests|document_range_tests|file_tests|grid_ui_tests|image_tests|ini_file_tests|remap_tests|render_tests|sprite_tests)$"
+  KNOWN_BROKEN_TESTS: "^(accelerator_ui_tests|color_tests|document_api_tests|document_range_tests|file_tests|grid_ui_tests|image_tests|remap_tests|render_tests|sprite_tests)$"
 
 jobs:
   version:

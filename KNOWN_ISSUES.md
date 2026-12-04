@@ -3,10 +3,10 @@
 ## Upstream (pre-existing, not caused by TriSprite)
 
 - On unmodified upstream `master` (`5f8c7ed90`), 15 upstream test binaries
-  do not compile or link. Since M4, 4 of them link and pass, because app-lib
-  now links libarchive and libpng through `trisprite-lib`:
-  `extension_format_tests`, `split_filename_tests`, `errno_tests`,
-  `filename_formatter_tests`. The full original list is: `image_tests`, `remap_tests`, `sprite_tests`,
+  do not compile or link. 5 of them now link and pass, because app-lib
+  declares the libraries it uses (M4, M6): `extension_format_tests`,
+  `split_filename_tests`, `errno_tests`, `filename_formatter_tests`,
+  `ini_file_tests`. The full original list is: `image_tests`, `remap_tests`, `sprite_tests`,
   `render_tests`, `accelerator_ui_tests`, `grid_ui_tests`,
   `extension_format_tests`, `file_tests`, `split_filename_tests`,
   `color_tests`, `document_api_tests`, `document_range_tests`,
